@@ -19,9 +19,9 @@ import {
 export default function App() {
     const notesHook = useNotes();
     const chatHook = useChat();
-    const musicHook = useMusicStudio();
     const vaultHook = useVault();
     const projectsHook = useProjects(vaultHook);
+    const musicHook = useMusicStudio(projectsHook.activeProjectId);
     const uiHook = useUI();
     const contentAreaRef = useRef<HTMLDivElement>(null);
 
@@ -37,7 +37,16 @@ export default function App() {
     }, [notesHook.notes]);
 
     const lyricNotes = useMemo(() => {
-        return notesHook.notes.filter(n => n.type === 'lyric');
+        const activeProjectId = projectsHook.activeProject?.id;
+        return notesHook.notes.filter(n => {
+            if (n.type !== 'lyric') return false;
+            if (activeProjectId && n.projectId && n.projectId !== activeProjectId) return false;
+            return true;
+        });
+    }, [notesHook.notes, projectsHook.activeProject]);
+
+    useEffect(() => {
+        musicHook.pruneNotes(notesHook.notes.map(n => n.id));
     }, [notesHook.notes]);
 
     const projectNotes = useMemo(() => {
@@ -284,24 +293,10 @@ export default function App() {
                         setSyncScrollEnabled={musicHook.setSyncScrollEnabled}
                         syncScrollMode={musicHook.syncScrollMode}
                         setSyncScrollMode={musicHook.setSyncScrollMode}
-                        isAnalyzingRhyme={musicHook.isAnalyzingRhyme}
-                        onAnalyzeRhyme={() => musicHook.handleAnalyzeRhyme()}
                         onClose={() => musicHook.setIsSongwriterMode(false)}
-                        showRhymeAnalyzer={musicHook.showRhymeAnalyzer}
-                        setShowRhymeAnalyzer={musicHook.setShowRhymeAnalyzer}
-                        rhymeAnalysis={musicHook.rhymeAnalysis}
                         activeScrollIndex={musicHook.activeScrollIndex}
                         handleSyncScroll={musicHook.handleSyncScroll}
                         scrollSyncRefs={musicHook.scrollSyncRefs}
-                        sourceNoteContents={musicHook.sourceNoteContents}
-                        addTextToComposition={musicHook.addTextToComposition}
-                        autoNumbering={musicHook.autoNumbering}
-                        setAutoNumbering={musicHook.setAutoNumbering}
-                        compositionContent={musicHook.compositionContent}
-                        setCompositionContent={musicHook.setCompositionContent}
-                        saveCompositionToLocalStorage={musicHook.saveCompositionToLocalStorage}
-                        creativeModel={localStorage.getItem('ainotes_creative_model') || ""}
-                        setCreativeModel={() => {}}
                         removeNoteFromStudio={musicHook.removeNoteFromStudio}
                     />
                 ) : uiHook.activeSection === 'projects' && projectsHook.activeProject ? (
@@ -356,6 +351,8 @@ export default function App() {
                         handleAIProcess={async () => {}} isLoadingAI={false}
                         textToAppend="" setTextToAppend={() => {}} handleAIAppend={async () => {}}
                         isAppendingAI={false} categories={notesHook.categories}
+                        projects={projectsHook.projects}
+                        onAssignProject={(projectId) => notesHook.assignNoteToProject(notesHook.selectedNote!.id, projectId)}
                         onInternalLinkClick={notesHook.setSelectedNoteId}
                         onClose={() => notesHook.setSelectedNoteId(null)}
                     />

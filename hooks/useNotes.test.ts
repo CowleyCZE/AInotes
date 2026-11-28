@@ -92,3 +92,61 @@ describe('useNotes hook', () => {
     expect(result.current.notes[0].content).toBe('Stará verze');
   });
 });
+
+describe('useNotes – projektové přiřazení a historie (bod 8)', () => {
+    beforeEach(() => {
+        window.localStorage.clear();
+        vi.clearAllMocks();
+    });
+
+    it('creates a note bound to a project', () => {
+        const { result } = renderHook(() => useNotes());
+        act(() => {
+            result.current.createNewNote('personal', 'text', 'proj-1');
+        });
+        expect(result.current.notes[0].projectId).toBe('proj-1');
+    });
+
+    it('saves edits and keeps history of previous content', async () => {
+        const { result } = renderHook(() => useNotes());
+        act(() => {
+            result.current.createNewNote('personal', 'text', 'proj-1');
+        });
+        const noteId = result.current.notes[0].id;
+        act(() => {
+            result.current.setEditingContent('První verze');
+        });
+        await act(async () => {
+            await result.current.handleSaveNote();
+        });
+        expect(result.current.notes[0].content).toBe('První verze');
+
+        act(() => {
+            result.current.setEditingContent('Druhá verze');
+        });
+        await act(async () => {
+            await result.current.handleSaveNote();
+        });
+        expect(result.current.notes[0].content).toBe('Druhá verze');
+        expect(result.current.notes[0].history).toContain('První verze');
+        void noteId;
+    });
+
+    it('assigns and unassigns a note to a project', () => {
+        const { result } = renderHook(() => useNotes());
+        act(() => {
+            result.current.createNewNote('personal', 'lyric');
+        });
+        const noteId = result.current.notes[0].id;
+
+        act(() => {
+            result.current.assignNoteToProject(noteId, 'proj-42');
+        });
+        expect(result.current.notes[0].projectId).toBe('proj-42');
+
+        act(() => {
+            result.current.assignNoteToProject(noteId, null);
+        });
+        expect(result.current.notes[0].projectId).toBeUndefined();
+    });
+});

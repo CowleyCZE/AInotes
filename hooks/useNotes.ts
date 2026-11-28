@@ -240,6 +240,13 @@ export function useNotes() {
         setToast({ message: "Poznámka smazána", type: 'success' });
     }, [selectedNoteId]);
 
+    const assignNoteToProject = useCallback((noteId: string, projectId: string | null) => {
+        setNotes(prev => prev.map(n => n.id === noteId
+            ? { ...n, projectId: projectId === null ? undefined : projectId, updatedAt: Date.now() }
+            : n));
+        setToast({ message: projectId ? 'Poznámka přiřazena k projektu' : 'Poznámka odebrána z projektu', type: 'success' });
+    }, []);
+
     const restoreVersion = (versionIndex: number) => {
         if (!selectedNote || !selectedNote.history || versionIndex >= selectedNote.history.length) return;
         
@@ -267,6 +274,6 @@ export function useNotes() {
         toast, setToast, isDataLoaded, saveStatus, noteToDeleteId, setNoteToDeleteId,
         selectedNote, handleSaveNote, createNewNote, handleDeleteNote, restoreVersion,
         handleAutoTitle, handleFindConnections, isLinkingLoading, handleAudioTranscription,
-        autoLink
+        autoLink, assignNoteToProject
     };
 }

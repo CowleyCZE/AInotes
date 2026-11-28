@@ -1,5 +1,5 @@
 # Opravy a plán vývoje – AInotes
-Poslední aktualizace: 2026-11-28 (bod 1, 2, 3, 4, 5, 6, 7)  
+Poslední aktualizace: 2026-11-28 (bod 1, 2, 3, 4, 5, 6, 7, 8, 9)  
 Legenda: [ ] nehotovo | [~] rozpracováno | [x] hotovo  
 Priority: P1 kritické pro funkční a bezpečný základ | P2 důležité | P3 následná vylepšení
 
@@ -84,21 +84,21 @@ Současná aplikace již má poznámky ukládané v prohlížeči a studio umí 
 - Závislosti: 5, 6
 - Poznámka po dokončení: 2026-11-28 – Nový modul services/entryActions.ts: `copyText` (clipboard API s execCommand fallbackem), `isSafeUrl` (jen http/https) a `openExternalUrl` (window.open s noopener,noreferrer). ProjectView přidal akce kopírování, zobrazení tajného údaje a otevření URL se zpětnou vazbou. Testy v tests/entryActions.test.ts a tests/ProjectComponents.test.tsx ověřují přesný kopírovaný obsah, chybové stavy schránky a odmítnutí `javascript:` a dalších protokolů.
 
-### 8. [ ] Zachovat poznámky, plány a texty písní jako obsah projektu (P1, typ: chybějící funkce)
+### 8. [x] Zachovat poznámky, plány a texty písní jako obsah projektu (P1, typ: chybějící funkce)
 - Soubor/funkce: `types.ts`, `components/NoteView.tsx`, `hooks/useNotes.ts`, projektový přehled
 - Popis problému: zápisník musí podporovat volné poznámky, pracovní plány a uložené texty písní; odkládá se jejich AI analýza, nikoli jejich psaní nebo ukládání.
 - Navržené řešení: zachovat Markdown editor, historii verzí a typ `lyric`; umožnit každý text a poznámku přiřadit k projektu, vytvořit, upravit, hledat a smazat s potvrzením. Nevyžadovat Gemini ani Groq pro editaci či uložení.
 - Ověření: testy ověří vytvoření/editaci/obnovení textu a poznámky, historii a jejich přiřazení k projektu.
 - Závislosti: 3, 4
-- Poznámka po dokončení: nevyplněno
+- Poznámka po dokončení: 2026-11-28 – Markdown editor, historie verzí i typ `lyric` zachovány; nová funkce assignNoteToProject v hooks/useNotes.ts a výběr projektu v hlavičce components/NoteView.tsx (přiřazení i odebrání z projektu). Nové poznámky i texty se vytvářejí s projectId aktivního projektu, mazání zůstává s potvrzením. Seznam poznámek, sekce Studia i přehled projektu filtrují podle aktivního projektu. Testy v hooks/useNotes.test.ts ověřují vytvoření s projektem, editaci s historií verzí i přiřazení/odebrání projektu.
 
-### 9. [ ] Zachovat a zprovoznit současné zobrazení více textů písní (P1, typ: chyba funkce)
+### 9. [x] Zachovat a zprovoznit současné zobrazení více textů písní (P1, typ: chyba funkce)
 - Soubor/funkce: `App.tsx`, `components/SongwriterStudio.tsx`, `hooks/useMusicStudio.ts`
 - Popis problému: uživatel chce vybírat a sledovat více uložených textů souběžně, jako v současném Studiu. Tento požadavek zůstává v rozsahu, i když se pozastavuje vývoj skládání a AI analýzy. Existující výběr ukládá oddělený stav do `localStorage` a může odkazovat na smazané či nepřítomné poznámky.
 - Navržené řešení: ponechat výběr více lyric položek a jejich souběžné panely/porovnání; napojit výběr na aktivní projekt a robustní úložiště. Ošetřit prázdné/odstraněné položky, limity layoutu, synchronizované scrollování a zachování editace. Odstranit či skrýt ovládání analýzy rýmů a kompozice, které nejsou v aktivním rozsahu, ale nemazat uložené texty.
 - Ověření: UI/integration test vybere alespoň dva texty v jednom projektu, zobrazí je současně, obnoví stránku a ověří stejné přiřazení; smazaný text nezpůsobí pád.
 - Závislosti: 3, 4, 8
-- Poznámka po dokončení: nevyplněno
+- Poznámka po dokončení: 2026-11-28 – Výběr textů pro studio je nyní uložený per projekt (klíč `ainotes_selected_songwriter_notes_<projectId>` v localStorage) s migrací starého sdíleného klíče; useMusicStudio přijímá aktivní projekt a selekci automaticky vyprázdní u smazaných textů (pruneNotes volané z App.tsx). SongwriterStudio zobrazuje souběžné panely se synchronizovaným scrollováním; u odstraněného textu se zobrazí placeholder s odebráním místo pádu. Ovládání AI analýzy rýmů, AI modelu a finální kompozice bylo ze Studia odstraněno (uložený obsah kompozice v localStorage zůstává netknut); texty zůstávají čitelné i kopírovatelné. Testy v hooks/useMusicStudio.test.ts a tests/SongwriterStudio.test.tsx.
 
 ### 10. [ ] Zajistit spolehlivé lokální ukládání a zálohu/obnovu (P1, typ: chyba kódu)
 - Soubor/funkce: úložný modul, `hooks/useNotes.ts`, `hooks/useChat.ts`, `hooks/useMusicStudio.ts`

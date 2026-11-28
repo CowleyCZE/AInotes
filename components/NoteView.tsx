@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Note, Category, AIAction } from '../types';
+import { Note, Category, Project, AIAction } from '../types';
 import { 
     BrainIcon, UndoIcon, LinkIcon, SaveIcon, EditIcon, 
     TrashIcon, CopyIcon, SummarizeIcon, GrammarIcon, 
@@ -48,6 +48,8 @@ interface NoteViewProps {
     handleAIAppend: () => void;
     isAppendingAI: boolean;
     categories: Category[];
+    projects: Project[];
+    onAssignProject: (projectId: string | null) => void;
     onInternalLinkClick: (id: string) => void;
     onClose: () => void;
 }
@@ -61,7 +63,7 @@ export const NoteView: React.FC<NoteViewProps> = ({
     error, contentAreaRef, handleMouseUp, toolbarPosition,
     handleCopyText, handleAIAction, isAIActionLoading, handleAIProcess,
     isLoadingAI, textToAppend, setTextToAppend, handleAIAppend,
-    isAppendingAI, categories, onInternalLinkClick, onClose
+    isAppendingAI, categories, projects, onAssignProject, onInternalLinkClick, onClose
 }) => {
     const [isAnalyzing, setIsAnalyzing] = useState(false);
     const [showHistory, setShowHistory] = useState(false);
@@ -144,6 +146,18 @@ export const NoteView: React.FC<NoteViewProps> = ({
                     </span>
                     <span className="text-gray-600 text-xs hidden sm:inline">|</span>
                     <span className="text-gray-400 text-xs italic truncate hidden sm:inline">{categoryName}</span>
+                    <span className="text-gray-600 text-xs hidden sm:inline">|</span>
+                    <select
+                        value={selectedNote.projectId || ''}
+                        onChange={(e) => onAssignProject(e.target.value || null)}
+                        aria-label="Projekt poznámky"
+                        className="bg-gray-900 border border-gray-800 rounded-lg px-2 py-1 text-xs text-gray-400 outline-none focus:border-cyan-500/50 max-w-[140px]"
+                    >
+                        <option value="">Bez projektu</option>
+                        {projects.map(project => (
+                            <option key={project.id} value={project.id}>{project.name}</option>
+                        ))}
+                    </select>
                 </div>
                 
                 <div className="flex items-center gap-2">

@@ -70,7 +70,7 @@ export const SimpleMarkdownRenderer: React.FC<SimpleMarkdownRendererProps> = ({ 
 
 // --- SUB-COMPONENT FOR SONGWRITER TOOLBAR ---
 interface SongwriterSourceToolbarProps {
-    onAdd: () => void;
+    onAdd?: () => void;
     onCopy: () => void;
 }
 
@@ -108,10 +108,11 @@ export const SongwriterSourceToolbar: React.FC<SongwriterSourceToolbarProps> = (
             style={{ top: position.top, left: position.left, transform: 'translateX(-50%)' }}
             onMouseDown={e => e.preventDefault()}
         >
-            <button onClick={onAdd} className="px-3 py-1 text-xs font-bold text-white hover:bg-purple-700 rounded transition flex items-center">
-                <PlusIcon className="w-3 h-3 mr-1"/> Vložit
-            </button>
-            <div className="w-px h-4 bg-gray-700 mx-1"></div>
+            {onAdd && (
+                <button onClick={onAdd} className="px-3 py-1 text-xs font-bold text-white hover:bg-purple-700 rounded transition flex items-center">
+                    <PlusIcon className="w-3 h-3 mr-1"/> Vložit
+                </button>
+            )}
             <button onClick={onCopy} className="px-3 py-1 text-xs text-gray-300 hover:bg-gray-800 rounded transition">
                 Kopírovat
             </button>

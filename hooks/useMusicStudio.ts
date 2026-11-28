@@ -2,7 +2,39 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Note, RhymeAnalysis } from '../types';
 import { analyzeLyricsRhymeAndMeter, CREATIVE_OLLAMA_MODEL } from '../services/geminiService';
 
-export function useMusicStudio() {
+const COMPOSITION_KEY = 'ainotes_composition';
+const LEGACY_SELECTION_KEY = 'ainotes_selected_songwriter_notes';
+
+function selectionKeyFor(projectId: string): string {
+    return `ainotes_selected_songwriter_notes_${projectId || 'none'}`;
+}
+
+function readSelection(projectId: string): string[] {
+    const projectKey = selectionKeyFor(projectId);
+    const stored = localStorage.getItem(projectKey);
+    if (stored !== null) {
+        try {
+            const parsed = JSON.parse(stored);
+            return Array.isArray(parsed) ? parsed.filter(id => typeof id === 'string') : [];
+        } catch (e) {
+            console.error('Failed to parse selected notes:', e);
+            return [];
+        }
+    }
+    const legacy = localStorage.getItem(LEGACY_SELECTION_KEY);
+    if (legacy !== null) {
+        try {
+            const parsed = JSON.parse(legacy);
+            return Array.isArray(parsed) ? parsed.filter(id => typeof id === 'string') : [];
+        } catch (e) {
+            console.error('Failed to parse legacy selected notes:', e);
+            return [];
+        }
+    }
+    return [];
+}
+
+export function useMusicStudio(activeProjectId: string = '') {
     const [isSongwriterMode, setIsSongwriterMode] = useState(false);
     const [selectedSongwriterNotes, setSelectedSongwriterNotes] = useState<string[]>([]);
     const [compositionContent, setCompositionContent] = useState("");
@@ -17,21 +49,10 @@ export function useMusicStudio() {
     const [showLyricModal, setShowLyricModal] = useState(false);
     const scrollSyncRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
-    // Načtení uložených dat při startu
     useEffect(() => {
-        const storedComposition = localStorage.getItem('ainotes_composition');
+        const storedComposition = localStorage.getItem(COMPOSITION_KEY);
         if (storedComposition) setCompositionContent(storedComposition);
-        
-        const storedSelectedNotes = localStorage.getItem('ainotes_selected_songwriter_notes');
-        if (storedSelectedNotes) {
-            try {
-                setSelectedSongwriterNotes(JSON.parse(storedSelectedNotes));
-            } catch (e) {
-                console.error('Failed to parse selected notes:', e);
-                setSelectedSongwriterNotes([]);
-            }
-        }
-        
+
         const storedSourceContents = localStorage.getItem('ainotes_source_note_contents');
         if (storedSourceContents) {
             try {
@@ -43,14 +64,21 @@ export function useMusicStudio() {
         }
     }, []);
 
+    useEffect(() => {
+        setSelectedSongwriterNotes(readSelection(activeProjectId));
+    }, [activeProjectId]);
+
+    useEffect(() => {
+        localStorage.setItem(selectionKeyFor(activeProjectId), JSON.stringify(selectedSongwriterNotes));
+    }, [selectedSongwriterNotes, activeProjectId]);
+
     const updateCompositionContent = (newContent: string) => {
         setCompositionContent(newContent);
-        localStorage.setItem('ainotes_composition', newContent);
+        localStorage.setItem(COMPOSITION_KEY, newContent);
     };
 
     const updateSelectedSongwriterNotes = (notes: string[]) => {
         setSelectedSongwriterNotes(notes);
-        localStorage.setItem('ainotes_selected_songwriter_notes', JSON.stringify(notes));
     };
 
     const updateSourceNoteContents = (contents: Record<string, string>) => {
@@ -69,15 +97,19 @@ export function useMusicStudio() {
     };
 
     const addNoteToStudio = (noteId: string) => {
-        if (!selectedSongwriterNotes.includes(noteId)) {
-            const newSelectedNotes = [...selectedSongwriterNotes, noteId];
-            updateSelectedSongwriterNotes(newSelectedNotes);
-        }
+        setSelectedSongwriterNotes(prev => prev.includes(noteId) ? prev : [...prev, noteId]);
     };
 
     const removeNoteFromStudio = (noteId: string) => {
-        const newSelectedNotes = selectedSongwriterNotes.filter(id => id !== noteId);
-        updateSelectedSongwriterNotes(newSelectedNotes);
+        setSelectedSongwriterNotes(prev => prev.filter(id => id !== noteId));
+    };
+
+    const pruneNotes = (existingIds: string[]) => {
+        const existing = new Set(existingIds);
+        setSelectedSongwriterNotes(prev => {
+            const valid = prev.filter(id => existing.has(id));
+            return valid.length === prev.length ? prev : valid;
+        });
     };
 
     const getLyricNotes = (notes: Note[]): Note[] => {
@@ -111,7 +143,7 @@ export function useMusicStudio() {
     };
 
     const saveCompositionToLocalStorage = () => {
-        localStorage.setItem('ainotes_composition', compositionContent);
+        localStorage.setItem(COMPOSITION_KEY, compositionContent);
     };
 
     return {
@@ -122,6 +154,7 @@ export function useMusicStudio() {
         showRhymeAnalyzer, setShowRhymeAnalyzer, rhymeAnalysis, isAnalyzingRhyme,
         autoNumbering, setAutoNumbering, showLyricModal, setShowLyricModal,
         addTextToComposition, handleSyncScroll, handleAnalyzeRhyme,
-        addNoteToStudio, removeNoteFromStudio, getLyricNotes, saveCompositionToLocalStorage
+        addNoteToStudio, removeNoteFromStudio, getLyricNotes, saveCompositionToLocalStorage,
+        pruneNotes
     };
 }
