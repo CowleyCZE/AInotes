@@ -1,5 +1,5 @@
 # Opravy a plán vývoje – AInotes
-Poslední aktualizace: 2026-11-28 (bod 1, 2, 3, 4, 5, 6, 7, 8, 9)  
+Poslední aktualizace: 2026-11-28 (bod 1, 2, 3, 4, 5, 6, 7, 8, 9, 10)  
 Legenda: [ ] nehotovo | [~] rozpracováno | [x] hotovo  
 Priority: P1 kritické pro funkční a bezpečný základ | P2 důležité | P3 následná vylepšení
 
@@ -100,13 +100,13 @@ Současná aplikace již má poznámky ukládané v prohlížeči a studio umí 
 - Závislosti: 3, 4, 8
 - Poznámka po dokončení: 2026-11-28 – Výběr textů pro studio je nyní uložený per projekt (klíč `ainotes_selected_songwriter_notes_<projectId>` v localStorage) s migrací starého sdíleného klíče; useMusicStudio přijímá aktivní projekt a selekci automaticky vyprázdní u smazaných textů (pruneNotes volané z App.tsx). SongwriterStudio zobrazuje souběžné panely se synchronizovaným scrollováním; u odstraněného textu se zobrazí placeholder s odebráním místo pádu. Ovládání AI analýzy rýmů, AI modelu a finální kompozice bylo ze Studia odstraněno (uložený obsah kompozice v localStorage zůstává netknut); texty zůstávají čitelné i kopírovatelné. Testy v hooks/useMusicStudio.test.ts a tests/SongwriterStudio.test.tsx.
 
-### 10. [ ] Zajistit spolehlivé lokální ukládání a zálohu/obnovu (P1, typ: chyba kódu)
+### 10. [x] Zajistit spolehlivé lokální ukládání a zálohu/obnovu (P1, typ: chyba kódu)
 - Soubor/funkce: úložný modul, `hooks/useNotes.ts`, `hooks/useChat.ts`, `hooks/useMusicStudio.ts`
 - Popis problému: současné zápisy do `localStorage` mohou selhat kvůli kvótě/zakázanému úložišti; rozdělení dat napříč několika klíči komplikuje konzistenci a přenos mezi zařízeními.
 - Navržené řešení: použít vhodné lokální úložiště pro celý workspace, transakční zápis a verzované schéma. Přidat export/import kompletního workspace včetně textů, historií a šifrovaných tajných údajů. Při chybě zachovat data, zobrazit jasnou hlášku a nikdy tiše nepřepsat existující workspace při importu.
 - Ověření: testy round-trip export/import, poškozeného souboru, duplicitního importu a kvóty; ručně ověřit restart aplikace. Záloha s trezorem se obnoví pouze s heslem.
 - Závislosti: 3, 6, 8, 9
-- Poznámka po dokončení: nevyplněno
+- Poznámka po dokončení: 2026-11-28 – Přidán `services/backup.ts`: export/import kompletní zálohy (`ainotes-backup` v1) všech dat aplikace (workspace s projekty a tajnými údaji, poznámky, kategorie, chat, texty písní, kompozice, obsah zdrojů, trezor), bez klíče motivu. Export před stažením upozorní, pokud záloha obsahuje tajné údaje v otevřeném textu (trezor nenastaven/odemčený); šifrované tajné údaje se exportují výhradně jako `vault:` reference a po obnově zůstává trezor uzamčený (nutné hlavní heslo). Import validuje soubor (JSON, formát, verze ≤ 1, struktura), před přepsáním vyžaduje explicitní potvrzení (nikdy netiše nepřepíše) a při selhání zápisu (kvóta) obnoví snapshot původních dat. Ukládání workspace převedeno na atomický zápis `writeJsonAtomic` (dočasný klíč + přesun, původní data zůstávají při chybě zachována) a persistenční efekt poznámek/kategorií ošetřuje kvótu hláškou bez ztráty dat v aplikaci. Ověřeno: 6 nových testů (`tests/backup.test.ts` – round-trip export/import, poškozený soubor, idempotentní duplicitní import, kvóta s rollbackem, šifrované tajné údaje v exportu, detekce otevřených tajných údajů), celkem 95 testů prochází, `tsc --noEmit` bez chyb, ESLint 0 chyb, produkční build úspěšný.
 
 ### 11. [ ] Opravit bezpečnost vykreslování poznámek a odkazů (P1, typ: bezpečnost)
 - Soubor/funkce: `components/SimpleMarkdownRenderer.tsx`

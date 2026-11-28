@@ -60,10 +60,24 @@ export function migrateLegacyData(storage: Storage, now: number = Date.now()): W
     return workspace;
 }
 
+export function writeJsonAtomic(key: string, value: unknown, storage: Storage = localStorage): void {
+    const serialized = JSON.stringify(value);
+    const tempKey = `${key}__tmp`;
+    storage.setItem(tempKey, serialized);
+    try {
+        storage.setItem(key, serialized);
+    } catch {
+        storage.removeItem(tempKey);
+        throw new Error('Ukládání selhalo (kvóta nebo zakázané úložiště). Původní data zůstala zachována.');
+    }
+    storage.removeItem(tempKey);
+}
+
 export function saveWorkspace(workspace: WorkspaceData, storage: Storage = localStorage): void {
     try {
-        storage.setItem(WORKSPACE_KEY, JSON.stringify(workspace));
-    } catch {
+        writeJsonAtomic(WORKSPACE_KEY, workspace, storage);
+    } catch (error) {
+        if (error instanceof Error && error.message.includes('kvóta')) throw error;
         throw new Error('Ukládání workspace selhalo (kvóta nebo zakázané úložiště).');
     }
 }

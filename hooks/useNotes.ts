@@ -195,9 +195,13 @@ export function useNotes() {
     }, []);
 
     useEffect(() => {
-        if (isDataLoaded) {
+        if (!isDataLoaded) return;
+        try {
             localStorage.setItem('ainotes_notes', JSON.stringify(notes));
             localStorage.setItem('ainotes_categories', JSON.stringify(categories));
+        } catch (_err) {
+            setSaveStatus('error');
+            setToast({ message: 'Ukládání selhalo (kvóta nebo zakázané úložiště). Data v aplikaci zůstávají zachována.', type: 'error' });
         }
     }, [notes, categories, isDataLoaded]);
 

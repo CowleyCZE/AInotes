@@ -3,6 +3,9 @@ import { Note, Project, ProjectEntry, ProjectEntryType } from '../types';
 import { copyText, openExternalUrl } from '../services/entryActions';
 import { NewEntryInput, validateEntryInput } from '../hooks/useProjects';
 import { isVaultRef, entryIdFromRef } from '../services/vault';
+import {
+    collectBackup, validateBackup, applyBackup, downloadBackup, hasPlaintextSecrets
+} from '../services/backup';
 import type { VaultApi } from '../hooks/useVault';
 import { formatDate } from '../services/utils';
 
@@ -40,6 +43,7 @@ export const ProjectView: React.FC<ProjectViewProps> = ({
     const [decryptedValues, setDecryptedValues] = useState<Record<string, string>>({});
     const [feedback, setFeedback] = useState<{ message: string; ok: boolean } | null>(null);
     const [vaultPassword, setVaultPassword] = useState('');
+    const fileInputRef = React.useRef<HTMLInputElement>(null);
 
     const showFeedback = (message: string, ok: boolean) => {
         setFeedback({ message, ok });
@@ -101,6 +105,45 @@ export const ProjectView: React.FC<ProjectViewProps> = ({
         } else {
             showFeedback('Nesprávné hlavní heslo', false);
         }
+    };
+
+    const handleExport = () => {
+        const backup = collectBackup();
+        if (hasPlaintextSecrets(backup)) {
+            const confirmed = window.confirm('Záloha obsahuje tajné údaje v otevřeném textu (trezor není nastaven/odemčený). Chcete zálohu přesto stáhnout?');
+            if (!confirmed) return;
+        }
+        downloadBackup(backup);
+        showFeedback('Záloha stažena', true);
+    };
+
+    const handleImportFile = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            const raw = typeof reader.result === 'string' ? reader.result : '';
+            const validation = validateBackup(raw);
+            if (validation.ok === false) {
+                showFeedback(`Import zamítnut: ${validation.error}`, false);
+                return;
+            }
+            const confirmed = window.confirm('Import přepíše všechna současná data aplikace (projekty, poznámky, chat, trezor). Pokračovat?');
+            if (!confirmed) {
+                showFeedback('Import zrušen, stávající data zůstala beze změny.', true);
+                return;
+            }
+            try {
+                applyBackup(validation.backup);
+                showFeedback('Záloha obnovena. Stránka se brzy obnoví.', true);
+                window.setTimeout(() => window.location.reload(), 1200);
+            } catch (error) {
+                showFeedback(error instanceof Error ? error.message : 'Import selhal.', false);
+            }
+        };
+        reader.onerror = () => showFeedback('Soubor se nepodařilo přečíst.', false);
+        reader.readAsText(file);
     };
 
     const handleSetupVault = async () => {
@@ -365,6 +408,35 @@ export const ProjectView: React.FC<ProjectViewProps> = ({
                             ))}
                         </div>
                     )}
+                </section>
+
+                <section className="mb-10">
+                    <h2 className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em] mb-4">Záloha a obnova</h2>
+                    <p className="text-xs text-gray-600 mb-4">
+                        Záloha obsahuje projekty, údaje, poznámky, texty písní, chat i trezor. Tajné údaje zůstávají šifrované – po obnově je trezor zamčený a otevřete jej jen hlavním heslem.
+                    </p>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <button
+                            onClick={handleExport}
+                            className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-bold rounded-lg transition-colors"
+                        >
+                            Exportovat zálohu
+                        </button>
+                        <button
+                            onClick={() => fileInputRef.current?.click()}
+                            className="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-200 text-sm font-bold rounded-lg transition-colors"
+                        >
+                            Importovat zálohu
+                        </button>
+                        <input
+                            ref={fileInputRef}
+                            type="file"
+                            accept="application/json,.json"
+                            onChange={handleImportFile}
+                            className="hidden"
+                            aria-label="Soubor zálohy"
+                        />
+                    </div>
                 </section>
             </div>
         </div>
