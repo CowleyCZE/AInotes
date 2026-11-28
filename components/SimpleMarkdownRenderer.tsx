@@ -1,10 +1,11 @@
 import React, { useMemo, useEffect, useState, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import rehypeRaw from 'rehype-raw';
 import { PlusIcon } from './Icons';
 
 // --- MARKDOWN RENDERER ---
+// Pozn.: surové HTML v poznámkách se nezpracovává (bez rehype-raw); obsah je nedůvěryhodný vstup.
+// Bezpečné je pouze běžné Markdown a GFM; odkazy javascript: filtruje react-markdown.
 interface SimpleMarkdownRendererProps {
     content: string;
     onLinkClick?: (id: string) => void;
@@ -23,7 +24,6 @@ export const SimpleMarkdownRenderer: React.FC<SimpleMarkdownRendererProps> = ({ 
         <div className="prose prose-invert max-w-none leading-relaxed text-gray-300">
             <ReactMarkdown 
                 remarkPlugins={[remarkGfm]} 
-                rehypePlugins={[rehypeRaw]}
                 components={{
                     // Custom handler for links to support internal note switching
                     a: ({ node: _node, ...props }) => {

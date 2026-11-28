@@ -108,13 +108,13 @@ Současná aplikace již má poznámky ukládané v prohlížeči a studio umí 
 - Závislosti: 3, 6, 8, 9
 - Poznámka po dokončení: nevyplněno
 
-### 11. [ ] Opravit bezpečnost vykreslování poznámek a odkazů (P1, typ: bezpečnost)
+### 11. [~] Opravit bezpečnost vykreslování poznámek a odkazů (P1, typ: bezpečnost)
 - Soubor/funkce: `components/SimpleMarkdownRenderer.tsx`
 - Popis problému: renderer používá `rehype-raw` bez sanitizace a vykresluje uživatelský obsah poznámek.
 - Navržené řešení: odstranit raw HTML nebo přidat a správně nakonfigurovat sanitizaci; zachovat interní odkazy poznámek a bezpečné běžné Markdown odkazy.
 - Ověření: testy ověří, že HTML event handlery a `javascript:` URL nevykonají/nevykreslí aktivní skript, a že interní odkazy stále fungují.
 - Závislosti: žádné
-- Poznámka po dokončení: nevyplněno
+- Poznámka po dokončení: 2026-11-28 – Z `components/SimpleMarkdownRenderer.tsx` odstraněn `rehype-raw`; surové HTML v poznámkách se už nezpracovává (zobrazí se jako text), interní odkazy a GFM zůstávají. Odebrána závislost `rehype-raw` z `package.json`. Rozšířeny testy v `tests/SimpleMarkdownRenderer.test.tsx` (event handlery, `javascript:` href, bezpečné externí odkazy). Změny na větvi `fix/odstranit-gemini`; čeká na spuštění `npm install`, `npm test -- --run`, `npx tsc --noEmit` a `npm run build` CLI AI.
 
 ### 12. [ ] Dokončit funkční ověření a kritické testy uživatelských cest (P1, typ: vylepšení)
 - Soubor/funkce: `tests/`, `hooks/*.test.ts`, `package.json`, CI konfigurace
