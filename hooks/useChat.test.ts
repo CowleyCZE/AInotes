@@ -55,4 +55,19 @@ describe('useChat hook', () => {
         });
         expect(result.current.isChatMode).toBe(true);
     });
+
+    it('přežije selhání zápisu chatu při překročení kvóty', () => {
+        const setItemSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+            throw new DOMException('QuotaExceededError', 'QuotaExceededError');
+        });
+        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        const { result } = renderHook(() => useChat());
+        expect(() => {
+            act(() => { result.current.setChatInput('test'); });
+        }).not.toThrow();
+
+        setItemSpy.mockRestore();
+        errorSpy.mockRestore();
+    });
 });

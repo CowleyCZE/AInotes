@@ -23,7 +23,11 @@ export function useChat(options?: UseChatOptions) {
     }, []);
 
     useEffect(() => {
-        localStorage.setItem('ainotes_chat', JSON.stringify(chatMessages));
+        try {
+            localStorage.setItem('ainotes_chat', JSON.stringify(chatMessages));
+        } catch (_err) {
+            console.error('Ukládání chatu selhalo (kvóta nebo zakázané úložiště). Zprávy zůstávají v aplikaci.');
+        }
     }, [chatMessages]);
 
     const handleSendChatMessage = async (allNotes: Note[], e?: React.FormEvent) => {
