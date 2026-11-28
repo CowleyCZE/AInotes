@@ -298,13 +298,6 @@ export const NoteView: React.FC<NoteViewProps> = ({
                                         </button>
                                     )}
                                     
-                                    <div className="p-4 rounded-xl bg-gray-800/30 border border-gray-700/50 flex justify-between items-center group">
-                                        <div>
-                                            <div className="text-[9px] text-gray-500 mb-1 uppercase font-bold">Tempo (BPM)</div>
-                                            <div className="text-2xl font-mono text-white group-hover:text-purple-400 transition-colors">128</div>
-                                        </div>
-                                        <div className="text-[9px] text-green-500 px-1.5 py-0.5 rounded bg-green-500/10 border border-green-500/20">AI SYNC</div>
-                                    </div>
                                 </div>
                             </section>
 

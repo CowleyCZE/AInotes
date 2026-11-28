@@ -1,4 +1,4 @@
-import { Note, Category, AIAction, RhymeAnalysis, AnalysisResult, AiMode } from '../types';
+import { Note, Category, AIAction } from '../types';
 
 const OLLAMA_BASE_URL = 'http://localhost:11434';
 // Defaultní lehčí modely pro stabilitu v Termuxu
@@ -120,16 +120,6 @@ export const performAIQuickAction = async (selectedText: string, fullNoteContent
     return await callAI(systemRole, prompt, false, model);
 };
 
-export const deepLyricScan = async (lyrics: string, mode: AiMode = AiMode.AUTO, model: string = CREATIVE_OLLAMA_MODEL): Promise<AnalysisResult> => {
-    const systemPrompt = `Jsi "Lyric Architect". Analyzuj text a rozděl ho na segmenty.
-Detekuj rytmické chyby, slabé rýmy a navrhni 3 varianty pro každý segment.
-Vrať POUZE JSON typu AnalysisResult.
-Struktura: { "segments": [{ "id": "1", "originalText": "...", "isProblematic": true, "issueDescription": "...", "variants": [{ "id": "1a", "text": "...", "type": "..." }], "selectedVariantId": null, "smartSuggestions": [] }], "mode": "${mode}" }`;
-    
-    const response = await callAI(systemPrompt, lyrics, true, model);
-    return JSON.parse(response);
-};
-
 // Helper for finding relevant notes (Simple RAG)
 export const findRelevantNotes = (query: string, notes: Note[], limit: number = 5): Note[] => {
     const searchTerms = query.toLowerCase().split(/\s+/).filter(t => t.length > 2);
@@ -243,14 +233,3 @@ Vrať POUZE JSON pole. Pokud nic nenajdeš, vrať [].`;
     }
 };
 
-
-export const analyzeLyricsRhymeAndMeter = async (lyrics: string, model: string = CREATIVE_OLLAMA_MODEL): Promise<RhymeAnalysis> => {
-    const systemPrompt = `Jsi expert na českou poezii...`;
-    
-    const response = await callAI(systemPrompt, lyrics, true, model);
-    try {
-        return JSON.parse(response);
-    } catch (__) {
-        throw new Error("AI vrátilo neplatný formát analýzy.");
-    }
-};

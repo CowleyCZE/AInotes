@@ -3,9 +3,7 @@ import {
     processNoteWithAI, 
     performAIQuickAction, 
     formatAndAppendTextWithAI,
-    deepLyricScan,
     findSmartConnections,
-    analyzeLyricsRhymeAndMeter,
     initializeChatWithNotes
 } from '../services/geminiService';
 
@@ -77,38 +75,6 @@ describe('GeminiService', () => {
         expect(fetch).toHaveBeenCalled();
     });
 
-    it('should perform deep lyric scan', async () => {
-        const mockResponse = {
-            message: {
-                content: JSON.stringify({
-                    segments: [
-                        {
-                            id: '1',
-                            originalText: 'Běží čas',
-                            isProblematic: false,
-                            issueDescription: '',
-                            variants: [],
-                            selectedVariantId: null,
-                            smartSuggestions: []
-                        }
-                    ],
-                    mode: 'AUTO'
-                })
-            }
-        };
-
-        (vi.mocked(fetch) as any).mockResolvedValue({
-            ok: true,
-            json: async () => mockResponse
-        });
-
-        const result = await deepLyricScan('Běží čas');
-        
-        expect(result.segments).toHaveLength(1);
-        expect(result.segments[0].originalText).toBe('Běží čas');
-        expect(result.mode).toBe('AUTO');
-    });
-
     it('should find smart connections between notes', async () => {
         const mockResponse = {
             message: {
@@ -148,36 +114,6 @@ describe('GeminiService', () => {
         if (result.length > 0) {
             expect(result[0].targetNoteId).toBe('note-123');
         }
-    });
-
-    it('should analyze lyrics for rhyme and meter', async () => {
-        const mockResponse = {
-            message: {
-                content: JSON.stringify({
-                    rhymes: [],
-                    meter: {
-                        pattern: 'Převážně iambický tetrametr',
-                        syllables: [8, 8, 8, 8],
-                        suggestions: []
-                    },
-                    stats: {
-                        totalLines: 4,
-                        rhymedLines: 4,
-                        rhymeScheme: 'AABB'
-                    }
-                })
-            }
-        };
-
-        (vi.mocked(fetch) as any).mockResolvedValue({
-            ok: true,
-            json: async () => mockResponse
-        });
-
-        const result = await analyzeLyricsRhymeAndMeter('Běží čas, plynou údaje\nRáno vstane jasan v krajích');
-        
-        expect(result.stats.rhymeScheme).toBe('AABB');
-        expect(result.meter.pattern).toContain('tetrametr');
     });
 
     it('should initialize chat session with notes', () => {

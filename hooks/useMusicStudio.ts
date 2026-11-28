@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Note, RhymeAnalysis } from '../types';
-import { analyzeLyricsRhymeAndMeter, CREATIVE_OLLAMA_MODEL } from '../services/geminiService';
+import { Note } from '../types';
 
 const COMPOSITION_KEY = 'ainotes_composition';
 const LEGACY_SELECTION_KEY = 'ainotes_selected_songwriter_notes';
@@ -42,9 +41,6 @@ export function useMusicStudio(activeProjectId: string = '') {
     const [syncScrollEnabled, setSyncScrollEnabled] = useState(true);
     const [syncScrollMode, setSyncScrollMode] = useState<'percentage' | 'paragraph' | 'line'>('percentage');
     const [activeScrollIndex, setActiveScrollIndex] = useState<number | null>(null);
-    const [showRhymeAnalyzer, setShowRhymeAnalyzer] = useState(false);
-    const [rhymeAnalysis, setRhymeAnalysis] = useState<RhymeAnalysis | null>(null);
-    const [isAnalyzingRhyme, setIsAnalyzingRhyme] = useState(false);
     const [autoNumbering, setAutoNumbering] = useState(true);
     const [showLyricModal, setShowLyricModal] = useState(false);
     const scrollSyncRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -129,19 +125,6 @@ export function useMusicStudio(activeProjectId: string = '') {
         });
     };
 
-    const handleAnalyzeRhyme = async (creativeModel: string = CREATIVE_OLLAMA_MODEL) => {
-        setIsAnalyzingRhyme(true);
-        setShowRhymeAnalyzer(true);
-        try {
-            const analysis = await analyzeLyricsRhymeAndMeter(compositionContent, creativeModel);
-            setRhymeAnalysis(analysis);
-        } catch (err) {
-            console.error("Chyba při analýze rýmů", err);
-        } finally {
-            setIsAnalyzingRhyme(false);
-        }
-    };
-
     const saveCompositionToLocalStorage = () => {
         localStorage.setItem(COMPOSITION_KEY, compositionContent);
     };
@@ -151,9 +134,8 @@ export function useMusicStudio(activeProjectId: string = '') {
         compositionContent, setCompositionContent: updateCompositionContent,
         sourceNoteContents, setSourceNoteContents: updateSourceNoteContents, scrollSyncRefs, syncScrollEnabled,
         setSyncScrollEnabled, syncScrollMode, setSyncScrollMode, activeScrollIndex,
-        showRhymeAnalyzer, setShowRhymeAnalyzer, rhymeAnalysis, isAnalyzingRhyme,
         autoNumbering, setAutoNumbering, showLyricModal, setShowLyricModal,
-        addTextToComposition, handleSyncScroll, handleAnalyzeRhyme,
+        addTextToComposition, handleSyncScroll,
         addNoteToStudio, removeNoteFromStudio, getLyricNotes, saveCompositionToLocalStorage,
         pruneNotes
     };
