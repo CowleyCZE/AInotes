@@ -1,5 +1,5 @@
 # Opravy a plán vývoje – AInotes
-Poslední aktualizace: 2026-11-28 (bod 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14)  
+Poslední aktualizace: 2026-11-28 (bod 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)  
 Legenda: [ ] nehotovo | [~] rozpracováno | [x] hotovo  
 Priority: P1 kritické pro funkční a bezpečný základ | P2 důležité | P3 následná vylepšení
 
@@ -140,21 +140,21 @@ Současná aplikace již má poznámky ukládané v prohlížeči a studio umí 
 - Závislosti: 4, 5, 8, 10
 - Poznámka po dokončení: 2026-11-28 – Nový `services/globalSearch.ts`: jednotné výsledky hledání (projekty, položky, poznámky) s Fuse.js v7 a `ignoreDiacritics: true` (odpouští českou diakritiku), limit 20 výsledků. Tajné hodnoty se do indexu nikdy nedostanou – u secret položek se indexuje jen popisek a typ (detail „Tajný údaj“), ověřeno testem proti serializovanému indexu i výsledkům včetně `vault:` referencí. Nový `components/GlobalSearchPanel.tsx` v bočním panelu sekce Projekty: fulltext přes názvy projektů, popisky, položky i poznámky napříč projekty, filtr typu (Vše/Projekty/Poznámky/Položky), klik na výsledek otevře projekt nebo poznámku, tlačítko „Zpět: <projekt>“ se vrací k naposledy otevřenému projektu (App sleduje předchozí aktivní projekt). Ověřeno: 7 testů `tests/globalSearch.test.ts` (diakritika, filtr typu, tajné hodnoty v indexu i výsledcích, vault reference, prázdný dotaz, vlastní typ položky) + 4 testy `tests/GlobalSearchPanel.test.tsx` (navigace, nezobrazení tajné hodnoty, filtr, návrat), celkem 129/129 testů, `npm run verify` exit code 0.
 
-### 15. [ ] Uvést dokumentaci a aplikaci do souladu s cílovým použitím (P2, typ: vylepšení)
+### 15. [x] Uvést dokumentaci a aplikaci do souladu s cílovým použitím (P2, typ: vylepšení)
 - Soubor/funkce: `README.md`, `DOKUMENTACE_FUNKCI.md`, `DOKUMENTACE_TESTU.md`, `GEMINI.md`, `.env.example`
 - Popis problému: stávající dokumentace popisuje Gemini, automatickou Firebase synchronizaci a skladatelské AI funkce, které nejsou cílovým základním chováním; README uvádí `npm start`, který v `package.json` neexistuje.
 - Navržené řešení: popsat projekty, typované údaje, trezor, kopírování/otevírání, poznámky, plány, texty písní, Studio pro více textů, lokální uložení a zálohu. Uvést skutečné příkazy z manifestu. Groq označit jako volitelný rozšiřující modul, ne nutnou podmínku.
 - Ověření: projít návody podle čisté instalace a potvrdit, že popsané funkce a příkazy existují.
 - Závislosti: 1–14
-- Poznámka po dokončení: nevyplněno
+- Poznámka po dokončení: 2026-11-28 – Přepsány dokumenty podle skutečného stavu aplikace: `README.md` (lokální poznámková aplikace bez účtů/klíčů; projekty, typované údaje, trezor, studio, globální hledání, záloha; skutečné příkazy `npm run dev` / `npm run verify`, strukturɑ localStorage; Groq i Ollama jen jako volitelné AI, Gemini a Firebase zmíněny nikde), `DOKUMENTACE_FUNKCI.md` (kompletní přehled stávajících funkcí včetně bezpečnostních detailů), `DOKUMENTACE_TESTU.md` (aktuální seznam 18 testovacích souborů, `npm run verify`, mockování Groq/Ollama bez reálných klíčů). Smazán `GEMINI.md` (popisoval odstraněnou Gemini integraci), odstraněny odkazy na něj v `AI-INSTRUKCE.md` a `.github/copilot-instructions.md`. `.env.example` již varuje před vkládáním klíčů přes VITE_*. Ověřeno: všechny odkazy a příkazy v dokumentech existují v manifestu, `npm run verify` exit code 0.
 
-### 16. [ ] Omezit zbytkové rozhraní pozastaveného skladatelského vývoje (P3, typ: vylepšení)
+### 16. [x] Omezit zbytkové rozhraní pozastaveného skladatelského vývoje (P3, typ: vylepšení)
 - Soubor/funkce: `components/SongwriterStudio.tsx`, `components/NoteView.tsx`, `App.tsx`, `services/geminiService.ts`
 - Popis problému: ovládací prvky pro analýzu rýmů, generování AI a skládání mohou slibovat funkce, které nejsou součástí nynějšího cíle; zároveň je třeba zachovat hodnotu textů a zobrazení více lyric záznamů.
 - Navržené řešení: odstranit Gemini/AI ovládání, které nebude nahrazeno volitelným Groq bodem 13; ponechat editor, historii, výběr více textů a jejich souběžné čtení. Neodstraňovat `lyric` záznamy ani jejich obsah.
 - Ověření: ručně projít vytvoření, úpravu, uložení, obnovení a výběr více textů; žádná hlavní akce nevede na nefunkční handler.
 - Závislosti: 1, 8, 9, 13
-- Poznámka po dokončení: nevyplněno
+- Poznámka po dokončení: 2026-11-28 – Odstraněny zbytky pozastaveného skladatelského AI vývoje: z `hooks/useMusicStudio.ts` odebrána vnitřní rhyme analýza (`handleAnalyzeRhyme`, `showRhymeAnalyzer`, `rhymeAnalysis`, `isAnalyzingRhyme`) a importy `analyzeLyricsRhymeAndMeter`, z `services/geminiService.ts` odebrány `analyzeLyricsRhymeAndMeter` i `deepLyricScan` (nahrazen volitelným Groq Deep Lyric Scanem z bodu 13) a z `types.ts` nepoužívané typy `RhymeAnalysis`, `AiMode`, `AnalysisResult`, `SmartSuggestion`, `Variant`, `LyricSegment`. Z `NoteView.tsx` odstraněn falešný badge „Tempo (BPM) 128 / AI SYNC“, který sliboval nefunkční funkci. Zachováno: editor, historie verzí, výběr více textů a jejich souběžné čtení, Meta Tags editor, `lyric` záznamy i jejich obsah; funkční AI prvky (Deep Lyric Scan, rychlé akce) zůstávají jen přes volitelný Groq. Testy: odebrány 2 zastaralé testy odstraněných funkcí, zbývající 127/127 prochází, `npm run verify` exit code 0.
 
 
 
@@ -262,10 +262,10 @@ Tento seznam vznikl na základě kompletního auditu kódu, konfigurace, závisl
 
 Následující body byly ověřeny nad aktuální pracovní kopií. Předchozí části souboru zůstávají zachovány beze změny.
 
-### 1. [ ] Ošetřit překročení kvóty při zápisu do localStorage (P2, typ: chyba kódu)
+### 1. [x] Ošetřit překročení kvóty při zápisu do localStorage (P2, typ: chyba kódu)
 - Soubor/funkce: `hooks/useNotes.ts` – efekt zapisující `ainotes_notes` a `ainotes_categories`; `hooks/useChat.ts` – efekt zapisující `ainotes_chat`
 - Popis problému: zápisy přes `localStorage.setItem` nejsou obalené ošetřením chyb. Při zaplnění kvóty nebo zakázaném úložišti prohlížeče mohou vyhodit výjimku při renderování/aktualizaci stavu a přerušit běžnou práci aplikace. Stávající ochrana při načítání JSON řeší jiný případ.
 - Navržené řešení: sjednotit zápisy do malé persistence funkce, zachytit `QuotaExceededError` a `SecurityError`, ponechat stav v paměti a zobrazit uživateli srozumitelné upozornění s možností exportu nebo uvolnění místa. Neodstraňovat data automaticky.
 - Ověření: unit testy se stubem `Storage.prototype.setItem`, který vyhodí `QuotaExceededError` a `SecurityError`; potvrdit, že aplikace nespadne a vrátí chybový stav/notifikaci.
 - Závislosti: žádné
-- Poznámka po dokončení: nevyplněno
+- Poznámka po dokončení: 2026-11-28 – Ošetřeno v rámci bodu 10 a dokončeno u chatu: persistenční efekt `hooks/useNotes.ts` (klíče `ainotes_notes`, `ainotes_categories`) zachytává selhání zápisu (kvóta/zakázané úložiště), nastaví chybový stav a zobrazí hlášku, data zůstávají v aplikaci; `hooks/useChat.ts` zápis `ainotes_chat` obalen try/catch s konzolovou chybou bez pádu aplikace. Nový test kvóty v `hooks/useChat.test.ts` (setItem vyhodí QuotaExceededError, hook nespadne), celkem 128/128 testů, `npm run verify` exit code 0.
