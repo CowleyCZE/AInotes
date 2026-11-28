@@ -1,71 +1,65 @@
-# Detailní popis funkcí aplikace Chytrý Zápisník AI
+# Detailní popis funkcí aplikace AInotes
 
-Tento dokument slouží jako kompletní přehled všech funkcí dostupných v aplikaci, rozdělených podle toho, zda využívají umělou inteligenci, nebo se jedná o standardní funkcionalitu.
+Aplikace je navržena tak, aby **plně fungovala bez AI, bez účtů a bez internetu**. Všechna data zůstávají v `localStorage` prohlížeče. AI je výhradně volitelný doplněk.
 
-## 1. Funkce využívající Umělou Inteligenci (AI)
+## 1. Projekty a typované údaje
 
-Jádrem aplikace je integrace s modelem **Google Gemini 1.5 Flash**. AI není jen doplněk, ale aktivní nástroj pro správu obsahu s automatickým fallbackem na lokální model **Ollama**, pokud není dostupné internetové připojení nebo API klíč.
+*   **Projekty:** Vytváření, přejmenování, mazání (poslední projekt nelze smazat), aktivní projekt se pamatuje.
+*   **Typované položky:** text, tajný údaj (secret), cesta, URL, vlastní typ. Validace vstupů (neprázdný popisek i hodnota, vlastní typ vyžaduje název, URL musí být http/https).
+*   **Kopírování:** Jedním kliknutím do schránky (s fallbackem pro starší prohlížeče).
+*   **Otevírání odkazů:** Jen bezpečné http/https URL, vždy v nové záložce s `rel="noopener noreferrer"`.
+*   **Poznámky projektu:** Přehled poznámek přiřazených k projektu; poznámka se projektu přiřazuje v jejím záhlaví. Nové poznámky a texty se razí aktivním projektem.
 
-### A. Automatické zpracování poznámky ("Uspořádat s AI")
-Když uživatel napíše hrubý text a klikne na tlačítko zpracování, AI provede následující:
-*   **Analýza obsahu:** Pochopí kontext textu (zda jde o recept, kód, báseň nebo pracovní úkol).
-*   **Kategorizace:** Přiřadí poznámku do existující kategorie nebo vytvoří novou, pokud žádná nevyhovuje.
-*   **Generování názvu:** Vytvoří stručný a výstižný název.
-*   **Formátování:** Převede prostý text do Markdownu (nadpisy, seznamy, bloky kódu).
-*   **Tagování:** Navrhne relevantní klíčová slova (tagy).
-*   **Aktualizace:** Pokud zpracováváte stávající poznámku, její ID zůstane zachováno a historie se aktualizuje.
+## 2. Trezor (šifrování tajných údajů)
 
-### B. Inteligentní připojení textu ("Přidat a formátovat s AI")
-Umožňuje připsat nový text k již existující poznámce.
-*   AI vezme v úvahu kontext stávající poznámky.
-*   Nový text naformátuje tak, aby vizuálně a stylisticky navazoval na předchozí obsah.
-*   Původní obsah zůstává zachován, je pouze rozšířen o nový, inteligentně naformátovaný blok.
+*   Nastavení hlavního hesla: AES-GCM s klíčem odvozeným přes PBKDF2-SHA-256 (150 000 iterací).
+*   Ověření hesla kanárkovým záznamem; odemknutí/zamknutí na vyžádání.
+*   Tajné položky se po odemčení automaticky migrují do šifrované podoby (`vault:<id>` odkazy), v localStorage nikdy nejsou v otevřeném textu.
+*   Bez odemčení se hodnoty zobrazují maskovaně; odkrytí a kopírování proběhne až po dešifrování.
 
-### C. AI Floating Toolbar (Rychlé akce)
-Po označení textu (min. 3 znaky) v prohlížeči se objeví plovoucí menu s AI nástroji:
-1.  **Kopírovat:** Rychlé zkopírování výběru do schránky.
-2.  **Shrnout:** Vygeneruje stručný výtah z označeného textu.
-3.  **Opravit gramatiku:** Opraví pravopis a stylistiku v češtině. V editačním módu text přímo nahradí.
-4.  **Přeložit do EN:** Přeloží vybranou pasáž do angličtiny.
+## 3. Poznámky
 
-### D. Chytré propojování (Smart Connections)
-Funkce analyzuje aktuální poznámku a prohledává celou databázi ostatních poznámek.
-*   Hledá sémantické souvislosti mezi textem a názvy jiných poznámek.
-*   Automaticky vytváří interní odkazy ve formátu `[[id|text]]`.
-*   Umožňuje budovat osobní znalostní bázi (Zettelkasten styl).
+*   Kategorie (strom), tagy, fulltext v poznámkách (Fuse.js).
+*   Markdown rendering (GFM, tabulky, kód) se **sanitizací** – `javascript:` odkazy, `<script>` a event handlery jsou odstraněny.
+*   Interní odkazy `[[id|Název]]` přepínají mezi poznámkami.
+*   Historie posledních 10 verzí obsahu s možností návratu (undo).
+*   Ukládání chráněné proti chybě kvóty – při selhání zápisu data v aplikaci zůstávají a zobrazí se hláška.
 
-### E. AI Chat s kontextem (RAG)
-Osobní asistent, který "zná" obsah všech vašich poznámek.
-*   Umožňuje dotazování nad celou databází.
-*   Odpovědi jsou streamované v reálném čase.
-*   Využívá multimodální schopnosti Gemini pro pochopení kontextu.
+## 4. Studio textů (Songwriter Studio)
 
-### F. Analýza rýmů a metriky (v režimu Skladatele)
-Specializovaný nástroj pro autory textů:
-*   **Detekce rýmů:** Identifikuje rýmující se slova a určuje rýmové schéma (např. AABB, ABAB).
-*   **Metrika:** Analyzuje rytmus, počty slabik v řádcích a navrhuje vylepšení metriky.
-*   **Statistiky:** Přehled o počtu zrýmovaných řádků a celkové struktuře textu.
+*   Výběr více lyric poznámek a jejich zobrazení vedle sebe.
+*   Synchronizované scrollování (podle procent, odstavců nebo řádků).
+*   Výběr textů pro studio je uložen per projekt.
 
----
+## 5. Globální vyhledávání
 
-## 2. Standardní funkce a uživatelské rozhraní
+*   Fulltext přes názvy a popisky projektů, položky a poznámky napříč projekty.
+*   Hledání odpouští diakritiku (např. „webova“ najde „Webová“).
+*   Filtr typu výsledků (Projekty / Poznámky / Položky).
+*   **Tajné hodnoty se do indexu ani výsledků nikdy nedostávají** – u secret položek se hledá jen popisek.
+*   Tlačítko pro návrat na poslední otevřený projekt.
 
-### A. Lokální úložiště a Offline režim (LocalStorage)
-*   **Okamžitý start:** Data se načítají prioritně z `localStorage`, což zajišťuje bleskový start aplikace bez čekání na cloud.
-*   **Auto-Save:** Každá změna je okamžitě uložena lokálně a následně (s 1.5s debounce) synchronizována do Firebase Firestore.
-*   **Práce bez internetu:** Pokud je uživatel offline, může v aplikaci plně pracovat. Data se synchronizují, jakmile se spojení obnoví.
+## 6. Záloha a obnova
 
-### B. Historie úprav (Undo)
-*   Aplikace uchovává historii posledních **10 verzí** obsahu pro každou poznámku.
-*   Uživatel se může kdykoliv vrátit k předchozí verzi stisknutím tlačítka "Zpět" v záhlaví poznámky.
+*   Export kompletní zálohy (JSON, formát `ainotes-backup` v1): projekty, položky, poznámky, kategorie, chat, texty, kompozice, trezor.
+*   Upozornění, pokud záloha obsahuje tajné údaje v otevřeném textu (trezor není nastaven/odemčený); šifrované tajné údaje se exportují výhradně jako `vault:` reference.
+*   Import s validací souboru a explicitním potvrzením přepsání; při selhání zápisu (kvóta) se původní data obnoví.
+*   Trezor se po importu obnoví uzamčený – obsah je dostupný až s hlavním heslem.
 
-### C. Režim Skladatele (Songwriter Studio)
-*   **Synchronizované scrollování:** Porovnávání více verzí textu vedle sebe se synchronizovaným posunem (podle procent, odstavců nebo řádků).
-*   **Finální kompozice:** Spodní editační panel pro skládání výsledného textu z různých zdrojů.
-*   **Ukládání kompozice:** Rozpracovaná skladba se automaticky ukládá do lokálního úložiště prohlížeče.
-*   **Nástroje struktury:** Tlačítka pro rychlé vkládání značek jako [SLOKA], [REFRÉN] s automatickým číslováním.
+## 7. AI (pouze volitelně)
 
-### D. Organizace a Tagování
-*   **Kategorie:** Přehledné řazení do kategorií s možností AI automatizace.
-*   **Tagy:** Pokročilá správa tagů (přidávání pomocí Enter, snadné mazání).
-*   **Filtrování:** Rychlé filtrování podle kategorií, tagů nebo fulltextového vyhledávání.
+### A. Groq (externí služba)
+*   Výchozí stav je „Bez AI“ – Groq se musí explicitně zapnout v sekci Projekt → AI asistent.
+*   API klíč se zadává v aplikaci; s odemčeným trezorem se ukládá zašifrovaně, bez trezoru zůstává jen v paměti do restartu. Nikdy se nedává do `.env`/bundle.
+*   Před každým odesláním obsahu externí službě se zobrazí potvrzení s informací o limitech tarifu.
+*   Funkce: rychlé akce nad vybraným textem (shrnutí, oprava gramatiky, překlad do EN), AI reorganizace poznámky, Smart Append, Deep Lyric Scan, chat.
+
+### B. Lokální Ollama
+*   Chat (Studio Context Chat) může běžet nad lokální Ollamou (localhost:11434) bez jakéhokoli klíče.
+*   Bez běžící Ollamy chat jen vypíše chybu – zbytek aplikace funguje normálně.
+
+## 8. Spolehlivost
+
+*   Atomické zápisy (`writeJsonAtomic`) přes dočasný klíč – při chybě zůstávají původní data zachována.
+*   Verzované schéma workspace s automatickou migrací starších dat.
+*   Ověření kvality: `npm run verify` (typy, ESLint, testy, build) – vše běží bez externích API, CI na GitHub Actions.

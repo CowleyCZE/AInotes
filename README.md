@@ -1,43 +1,46 @@
-# Chytrý Zápisník AI
+# AInotes (Chytrý Zápisník)
 
-**Chytrý Zápisník AI** je moderní webová aplikace pro správu poznámek, která využívá sílu umělé inteligence (Google Gemini) k automatizaci organizace, formátování a propojování myšlenek.
-
-Aplikace je navržena pro tvůrce, vývojáře a spisovatele, kteří potřebují rychle zachytit myšlenky a nechtějí ztrácet čas manuálním tříděním. Součástí je unikátní režim pro skladatele písní a pokročilý chat s kontextem celé vaší znalostní báze.
+Lokální aplikace pro osobní poznámky a přehled o projektech: API klíče, cesty, URL, repozitáře, poznámky i texty písní. **Všechna data zůstávají lokálně v prohlížeči** – žádné účty, žádný cloud, plná funkčnost bez internetu a bez AI.
 
 ## Hlavní vlastnosti
 
-*   **Lokální Úložiště:** Okamžitý start a offline režim díky `localStorage`, data jsou synchronizována s cloudem na pozadí.
-*   **AI Zpracování:** Automatické formátování do Markdownu, generování názvů, kategorizace a tagování.
-*   **Chytré Propojování:** AI analyzuje obsah a automaticky vytváří interní linky mezi poznámkami.
-*   **Rychlé AI Akce:** Plovoucí toolbar pro shrnutí, opravu gramatiky a překlad.
-*   **Analýza Textu:** Pokročilá analýza rýmů a metriky pro autory písní.
-*   **Historie a Undo:** Systém uchovávající historii změn s možností návratu zpět.
-*   **Cloudová Synchronizace:** Bezpečná záloha v reálném čase do Firebase Firestore.
+*   **Projekty:** Vlastní projekty s typovanými údaji – text, tajný údaj, cesta, URL, vlastní typ. Kopírování na jedno kliknutí, bezpečné otevírání odkazů (jen http/https).
+*   **Trezor:** Tajné údaje lze šifrovat (AES-GCM, PBKDF2) pod hlavním heslem. Bez odemčení se zobrazují jen maskovaně.
+*   **Poznámky:** Kategorie, tagy, historie verzí (undo), Markdown se sanitizací, interní odkazy `[[id|Název]]`, přiřazení poznámky k projektu.
+*   **Studio textů:** Více textů písní vedle sebe se synchronizovaným scrollováním, výběr textů per projekt.
+*   **Globální hledání:** Fulltext napříč projekty, položkami i poznámkami včetně hledání bez diakritiky. Tajné hodnoty se do indexu nikdy nedostávají.
+*   **Záloha a obnova:** Export/import kompletní zálohy všech dat (JSON) s validací a potvrzením před přepsáním; při chybě kvóty se původní data obnoví.
+*   **AI jen volitelně:** Aplikace je plně použitelná bez AI. Volitelně lze zapnout **Groq** (externí služba, klíč se ukládá šifrovaně v trezoru, před odesláním obsahu se vždy ptá) nebo použít lokální **Ollamu** pro chat.
 
-## Použité Technologie
+## Použité technologie
 
-*   **Frontend:** React 19, TypeScript, Tailwind CSS
-*   **AI:** Google Gemini API (`@google/genai`)
-*   **Backend / Databáze:** Firebase Firestore
-*   **Build:** Vite (nebo kompatibilní bundler)
+*   **Frontend:** React 19, TypeScript, Tailwind CSS, Vite
+*   **Úložiště:** `localStorage` (verzovaný workspace `ainotes_workspace_v1`, atomické zápisy)
+*   **Hledání:** Fuse.js
+*   **AI (volitelné):** Groq API nebo lokální Ollama
 
-## Instalace a Spuštění
+## Instalace a spuštění
 
-1.  Ujistěte se, že máte nastavený `API_KEY` pro Google Gemini v prostředí aplikace.
-2.  Nainstalujte závislosti:
-    ```bash
-    npm install
-    ```
-3.  Spusťte vývojový server:
-    ```bash
-    npm start
-    ```
+```bash
+npm install
+npm run dev
+```
 
-## Struktura Dat
+Vývojový server běží na portu 3000. Žádné API klíče ani `.env` nejsou potřeba.
 
-Aplikace ukládá data do dvou hlavních kolekcí v Firebase:
-*   `notes`: Obsahuje samotné poznámky, jejich historii a metadata.
-*   `categories`: Seznam kategorií pro organizaci.
+## Ověření a build
 
----
-*Vytvořeno pro demonstraci síly Gemini API v kombinaci s moderním Reactem.*
+```bash
+npm run verify
+```
+
+Spustí typovou kontrolu, ESLint, všechny testy (Vitest) a produkční build. Jednotlivě: `npm run typecheck`, `npm run lint`, `npm test -- --run`, `npm run build`, `npm run preview`.
+
+## Struktura dat (localStorage)
+
+*   `ainotes_workspace_v1` – projekty, položky, aktivní projekt
+*   `ainotes_notes` – poznámky (s `projectId`), `ainotes_categories` – kategorie
+*   `ainotes_vault_v1` – šifrovaný trezor (salt, canary, šifrované záznamy)
+*   `ainotes_chat`, `ainotes_composition` a další – chat, stav studia, nastavení
+
+Kompletní záloha zahrnuje všechna `ainotes_*` data (mimo motiv vzhledu); trezor se obnoví uzamčený a tajné údaje jsou k dispozici až po zadání hlavního hesla.

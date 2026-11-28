@@ -1,46 +1,63 @@
 # Dokumentace testů projektu AInotes
 
-Tento projekt používá **Vitest** a **React Testing Library** pro zajištění stability a správné funkčnosti klíčových modulů.
+Projekt používá **Vitest** a **React Testing Library** pro zajištění stability a správné funkčnosti klíčových modulů. Testy běží kompletně offline – externí API (Groq, Ollama) jsou vždy mockovaná.
 
 ## Struktura testů
 
-Testy jsou rozděleny do dvou hlavních kategorií:
-1.  **Unit testy služeb (`services/`)**: Testují čistou logiku a integraci s API (pomocí mocků).
-2.  **Hook testy (`hooks/`)**: Testují stavovou logiku Reactu a persistenci v `localStorage`.
+1.  **Unit testy služeb (`tests/`)**: čistá logika a integrace s API (pomocí mocků).
+2.  **Hook testy (`hooks/*.test.ts`)**: stavová logika Reactu a persistence v `localStorage`.
+3.  **Komponentové testy (`tests/*.test.tsx`)**: klíčové uživatelské cesty v UI.
 
 ### Seznam testovacích souborů
 
 | Soubor | Co testuje |
 | :--- | :--- |
-| `AInotes/tests/utils.test.ts` | Formátování dat, normalizace názvů, seskupování poznámek. |
-| `AInotes/hooks/useNotes.test.ts` | Správa poznámek (vytváření, mazání, úpravy), ukládání do localStorage. |
-| `AInotes/hooks/useChat.test.ts` | Chatovací rozhraní, historie zpráv, AI odpovědi. |
-| `AInotes/hooks/useMusicStudio.test.ts` | Skládání textů, propojování zdrojů, režim skladatele. |
-| `AInotes/hooks/useUI.test.ts` | Přepínání sekcí (Notes/Music), tmavý/světlý režim, focus mode. |
-| `AInotes/tests/geminiService.test.ts` | AI operace (zpracování poznámek, rychlé akce) pomocí mockovaného fetch. |
-| `AInotes/tests/firebaseService.test.ts` | Interakce s Firestore (ukládání, mazání) pomocí mocků. |
+| `tests/utils.test.ts` | Formátování dat, normalizace názvů, seskupování poznámek. |
+| `tests/projectStorage.test.ts` | Verzovaný workspace, migrace legacy dat, opravy nevalidních dat. |
+| `tests/useProjects.test.ts` | CRUD projektů, typované položky, validace, trezor a migrace tajných údajů. |
+| `tests/ProjectComponents.test.tsx` | ProjectList a ProjectView (položky, maskování, trezor, záloha, AI panel). |
+| `tests/backup.test.ts` | Export/import zálohy, validace, duplicitní import, kvóta s rollbackem, tajné údaje. |
+| `tests/vault.test.ts` | Šifrování/dešifrování, canary, perzistence trezoru. |
+| `tests/entryActions.test.ts` | Kopírování, bezpečné URL, otevírání odkazů. |
+| `tests/globalSearch.test.ts` | Hledání napříč projekty, diakritika, filtry, vyloučení tajných hodnot. |
+| `tests/GlobalSearchPanel.test.tsx` | Panel hledání – výsledky, navigace, nezobrazení tajných hodnot. |
+| `tests/SimpleMarkdownRenderer.test.tsx` | Markdown, interní odkazy, sanitizace HTML (skripty, javascript:, handlery). |
+| `tests/SongwriterStudio.test.tsx` | Zobrazení více textů vedle sebe, placeholder chybějících textů. |
+| `tests/geminiService.test.ts` | Ollama operace (zpracování poznámek, propojování, chat session) s mockovaným fetch. |
+| `tests/groqService.test.ts` | Groq klient – autorizace, chyby 401/429, sestavení promptů, ověření klíče. |
+| `hooks/useNotes.test.ts` | Správa poznámek, ukládání, přiřazení projektu, ošetření kvóty. |
+| `hooks/useChat.test.ts` | Chat, historie zpráv, AI odpovědi (mock session). |
+| `hooks/useMusicStudio.test.ts` | Výběr textů per projekt, migrace klíčů, synchronizace scrollu. |
+| `hooks/useAI.test.ts` | Volitelný AI provider, klíč v trezoru, potvrzení externího odeslání. |
+| `hooks/useUI.test.ts` | Přepínání sekcí, focus mode. |
 
 ## Jak spouštět testy
 
-Všechny příkazy spouštěj z adresáře `AInotes/`.
+Všechny příkazy spouštěj z adresáře projektu.
 
-### Vývojový režim (Watch mode)
-Testy se automaticky spustí při každé změně kódu:
+### Kompletní ověření (doporučeno před odevzdáním)
+
 ```bash
-npm test
+npm run verify
 ```
 
-### Jednorázové spuštění (CI/Report)
+Spustí `tsc --noEmit`, ESLint, všechny testy a produkční build.
+
+### Jednorázové spuštění testů
+
 ```bash
 npm test -- --run
 ```
 
-### UI Rozhraní pro testy (pokud je dostupné v prohlížeči)
+### Vývojový režim (watch mode)
+
 ```bash
-npx vitest --ui
+npm test
 ```
 
 ## Důležité poznámky pro vývoj
-*   **Mockování:** Pro testování služeb, které vyžadují externí API (Firebase, Ollama, Gemini), vždy používej `vi.mock` nebo `vi.stubGlobal('fetch', ...)`. Nikdy nespouštěj testy proti reálné databázi v rámci unit testů.
-*   **Cleanup:** Před každým testem v hooks je důležité vyčistit `localStorage` pomocí `window.localStorage.clear()`.
-*   **Async/Act:** Při testování hooků, které provádějí asynchronní operace (např. `handleSaveNote`), používej `await act(async () => { ... })`.
+
+*   **Mockování:** Pro služby vyžadující externí API (Groq, Ollama) vždy používej `vi.mock` nebo `vi.stubGlobal('fetch', ...)`. Nikdy nespouštěj testy proti reálným službám ani s reálnými klíči.
+*   **localStorage:** Hook testy si nastavují vlastní Storage mocky (např. s limitem kvóty pro testování selhání zápisu).
+*   **Async/Act:** Při testování hooků s asynchronními operacemi vždy používej `await act(async () => { ... })`.
+*   **Vstupní data:** Testy pracují jen s lokálními mocky – žádné Firebase, žádné reálné trezory ani účty.

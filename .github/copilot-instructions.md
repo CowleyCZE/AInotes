@@ -292,7 +292,7 @@ Instead of repeating detailed specifications, consult these files:
 | File | Purpose |
 |------|---------|
 | [README.md](README.md) | High-level feature overview, tech stack, installation |
-| [GEMINI.md](GEMINI.md) | Feature descriptions, AI models, development conventions |
+| [DOKUMENTACE_FUNKCI.md](DOKUMENTACE_FUNKCI.md) | Detailed feature specs (AI + non-AI) |
 | [DOKUMENTACE_FUNKCI.md](DOKUMENTACE_FUNKCI.md) | Detailed feature specs (AI + non-AI) |
 | [DOKUMENTACE_TESTU.md](DOKUMENTACE_TESTU.md) | Testing philosophy, test structure, test patterns |
 | [BEZ_AI_A_NAVRHY.md](BEZ_AI_A_NAVRHY.md) | Non-AI features, improvement proposals, fallback strategies |
@@ -356,7 +356,7 @@ npm run preview     # Local preview of production build
 3. **Follow naming conventions** (see File Organization section)
 4. **Add/update tests** for new functionality
 5. **Lint before commit:** `npm run lint`
-6. **Update relevant documentation** (GEMINI.md, DOKUMENTACE_FUNKCI.md, etc.)
+6. **Update relevant documentation** (README.md, DOKUMENTACE_FUNKCI.md, etc.)
 7. **Reference existing patterns** in similar files
 
 ---

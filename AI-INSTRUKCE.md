@@ -18,7 +18,7 @@
 - `services/`: Gemini/Ollama integrace, Firebase služba a pomocné funkce.
 - `tests/` a `hooks/*.test.ts`: Vitest testy; `setupTests.ts` inicializuje testovací prostředí.
 - `types.ts`: sdílené typy; `vite.config.ts`, `tsconfig.json`, `eslint.config.js`: konfigurace nástrojů.
-- Dokumentace: `README.md`, `DOKUMENTACE_FUNKCI.md`, `DOKUMENTACE_TESTU.md`, `BEZ_AI_A_NAVRHY.md`, `GEMINI.md`, `MCP_PLAYWRIGHT_SETUP.md`.
+- Dokumentace: `README.md`, `DOKUMENTACE_FUNKCI.md`, `DOKUMENTACE_TESTU.md`, `BEZ_AI_A_NAVRHY.md`, `MCP_PLAYWRIGHT_SETUP.md`.
 
 ## 2. Příkazy projektu
 
