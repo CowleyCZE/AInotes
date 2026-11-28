@@ -1,5 +1,5 @@
 # Opravy a plán vývoje – AInotes
-Poslední aktualizace: 2026-11-28 (bod 1, 2, 3, 4, 5, 7)  
+Poslední aktualizace: 2026-11-28 (bod 1, 2, 3, 4, 5, 6, 7)  
 Legenda: [ ] nehotovo | [~] rozpracováno | [x] hotovo  
 Priority: P1 kritické pro funkční a bezpečný základ | P2 důležité | P3 následná vylepšení
 
@@ -68,13 +68,13 @@ Současná aplikace již má poznámky ukládané v prohlížeči a studio umí 
 - Závislosti: 3, 4
 - Poznámka po dokončení: 2026-11-28 – Typy položek `text`, `secret`, `path`, `url`, `custom` s volitelným názvem vlastního typu; CRUD v useProjects s validací (povinný popisek/hodnota, vlastní typ vyžaduje název, URL jen http/https). Testy pokrývají CRUD všech typů, vlastní položky, zamítnutí neplatného vstupu a zachování dat po obnovení (tests/useProjects.test.ts). Tajné hodnoty se ve výchozím stavu maskují; plné šifrování zůstává v bodě 6.
 
-### 6. [ ] Zabezpečit trezor pro API klíče a citlivé hodnoty (P1, typ: bezpečnost)
+### 6. [x] Zabezpečit trezor pro API klíče a citlivé hodnoty (P1, typ: bezpečnost)
 - Soubor/funkce: nový modul trezoru, projektové formuláře, úložiště a nastavení
 - Popis problému: prosté uložení klíčů do `localStorage` nebo do běžného exportu je vystaví skriptům stejného původu či náhodnému sdílení zálohy.
 - Navržené řešení: tajné hodnoty ukládat šifrovaně pomocí Web Crypto API (AES-GCM) s klíčem odvozeným z uživatelského hlavního hesla; heslo ani odemčený klíč neukládat trvale. Ve výchozím stavu hodnotu maskovat. Popsat, že šifrování chrání uložená data v klidu, ne před škodlivým kódem v odemčeném prohlížeči. Export tajných údajů musí být zvlášť chráněn heslem a nesmí se tiše vytvořit v otevřeném textu.
 - Ověření: testy ověří šifrování/dešifrování, chybné heslo, zamknutí po obnovení či odhlášení a že uložený záznam neobsahuje čitelný klíč.
 - Závislosti: 3, 5
-- Poznámka po dokončení: nevyplněno
+- Poznámka po dokončení: 2026-11-28 – Nový modul services/vault.ts (AES-GCM přes Web Crypto, klíč z hlavního hesla PBKDF2-SHA-256, 150 000 iterací; heslo ani klíč se nikdy neukládají) a hook hooks/useVault.ts (nastavení, odemčení s kontrolním záznamem canary, zamčení, šifrování/dešifrování/mazání). Tajné položky přidané při odemčeném trezoru se ukládají jen jako šifrované reference `vault:<id>` v workspace; při odemčení se stávající otevřené tajné údaje automaticky zašifrují (migrateSecretsToVault). ProjectView má panel trezoru (nastavit/odemknout/zamknout), maskování, odemknutí zobrazení a kopírování jen přes dešifrování. Testy v tests/vault.test.ts (round-trip, chybné heslo, zamčení po reloadu, žádný otevřený text v úložišti) a v tests/useProjects.test.ts. Export celého workspace včetně ochrany tajných údajů heslem zůstává v bodě 10; v současnosti žádná cesta exportu neexistuje, takže se otevřený text tiše neexportuje.
 
 ### 7. [x] Implementovat kopírování a bezpečné otevírání URL jedním kliknutím (P1, typ: chybějící funkce)
 - Soubor/funkce: komponenty projektových údajů

@@ -3,6 +3,7 @@ import { useNotes } from './hooks/useNotes';
 import { useChat } from './hooks/useChat';
 import { useMusicStudio } from './hooks/useMusicStudio';
 import { useProjects } from './hooks/useProjects';
+import { useVault } from './hooks/useVault';
 import { useUI } from './hooks/useUI';
 import { ChatView } from './components/ChatView';
 import { SongwriterStudio } from './components/SongwriterStudio';
@@ -19,7 +20,8 @@ export default function App() {
     const notesHook = useNotes();
     const chatHook = useChat();
     const musicHook = useMusicStudio();
-    const projectsHook = useProjects();
+    const vaultHook = useVault();
+    const projectsHook = useProjects(vaultHook);
     const uiHook = useUI();
     const contentAreaRef = useRef<HTMLDivElement>(null);
 
@@ -309,6 +311,8 @@ export default function App() {
                         onAddEntry={projectsHook.addEntry}
                         onUpdateEntry={(projectId, entryId, patch) => projectsHook.updateEntry(projectId, entryId, patch)}
                         onRemoveEntry={projectsHook.removeEntry}
+                        vault={vaultHook}
+                        onVaultUnlocked={() => { projectsHook.migrateSecretsToVault(); }}
                         onOpenNote={(noteId) => {
                             uiHook.setActiveSection('notes');
                             notesHook.setSelectedNoteId(noteId);

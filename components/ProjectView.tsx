@@ -2,16 +2,20 @@ import React, { useState } from 'react';
 import { Note, Project, ProjectEntry, ProjectEntryType } from '../types';
 import { copyText, openExternalUrl } from '../services/entryActions';
 import { NewEntryInput, validateEntryInput } from '../hooks/useProjects';
+import { isVaultRef, entryIdFromRef } from '../services/vault';
+import type { VaultApi } from '../hooks/useVault';
 import { formatDate } from '../services/utils';
 
 interface ProjectViewProps {
     project: Project;
     projectNotes: Note[];
-    onAddEntry: (projectId: string, input: NewEntryInput) => string | null;
-    onUpdateEntry: (projectId: string, entryId: string, patch: Partial<Pick<ProjectEntry, 'label' | 'value'>>) => void;
+    onAddEntry: (projectId: string, input: NewEntryInput) => string | null | Promise<string | null>;
+    onUpdateEntry: (projectId: string, entryId: string, patch: Partial<Pick<ProjectEntry, 'label' | 'value'>>) => void | Promise<void>;
     onRemoveEntry: (projectId: string, entryId: string) => void;
     onOpenNote: (noteId: string) => void;
     onRenameProject: (projectId: string, name: string) => void;
+    vault: VaultApi;
+    onVaultUnlocked: () => void;
 }
 
 const ENTRY_TYPE_LABELS: Record<ProjectEntryType, string> = {
@@ -25,7 +29,7 @@ const ENTRY_TYPE_LABELS: Record<ProjectEntryType, string> = {
 const ENTRY_TYPE_OPTIONS: ProjectEntryType[] = ['text', 'secret', 'path', 'url', 'custom'];
 
 export const ProjectView: React.FC<ProjectViewProps> = ({
-    project, projectNotes, onAddEntry, onUpdateEntry, onRemoveEntry, onOpenNote, onRenameProject
+    project, projectNotes, onAddEntry, onUpdateEntry, onRemoveEntry, onOpenNote, onRenameProject, vault, onVaultUnlocked
 }) => {
     const [label, setLabel] = useState('');
     const [type, setType] = useState<ProjectEntryType>('text');
@@ -33,14 +37,16 @@ export const ProjectView: React.FC<ProjectViewProps> = ({
     const [value, setValue] = useState('');
     const [formError, setFormError] = useState<string | null>(null);
     const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
+    const [decryptedValues, setDecryptedValues] = useState<Record<string, string>>({});
     const [feedback, setFeedback] = useState<{ message: string; ok: boolean } | null>(null);
+    const [vaultPassword, setVaultPassword] = useState('');
 
     const showFeedback = (message: string, ok: boolean) => {
         setFeedback({ message, ok });
         window.setTimeout(() => setFeedback(null), 2500);
     };
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         const input: NewEntryInput = { label, type, value, customTypeName };
         const error = validateEntryInput(input);
@@ -48,7 +54,7 @@ export const ProjectView: React.FC<ProjectViewProps> = ({
             setFormError(error);
             return;
         }
-        const addError = onAddEntry(project.id, input);
+        const addError = await onAddEntry(project.id, input);
         if (addError) {
             setFormError(addError);
             return;
@@ -60,7 +66,16 @@ export const ProjectView: React.FC<ProjectViewProps> = ({
     };
 
     const handleCopy = async (entry: ProjectEntry) => {
-        const ok = await copyText(entry.value);
+        let valueToCopy = entry.value;
+        if (isVaultRef(entry.value)) {
+            const plain = await vault.decrypt(entryIdFromRef(entry.value));
+            if (plain === null) {
+                showFeedback('Trezor je zamčený, hodnotu nelze zkopírovat', false);
+                return;
+            }
+            valueToCopy = plain;
+        }
+        const ok = await copyText(valueToCopy);
         showFeedback(ok ? `Zkopírováno: ${entry.label}` : 'Kopírování se nepodařilo', ok);
     };
 
@@ -71,9 +86,36 @@ export const ProjectView: React.FC<ProjectViewProps> = ({
     };
 
     const handleEditEntry = (entry: ProjectEntry) => {
-        const newValue = window.prompt(`Nová hodnota pro "${entry.label}"`, entry.type === 'secret' && !revealedIds[entry.id] ? '' : entry.value);
+        const knownValue = isVaultRef(entry.value) ? (decryptedValues[entry.id] ?? '') : entry.value;
+        const newValue = window.prompt(`Nová hodnota pro "${entry.label}"`, entry.type === 'secret' && !revealedIds[entry.id] ? '' : knownValue);
         if (newValue === null || !newValue.trim()) return;
         onUpdateEntry(project.id, entry.id, { value: newValue });
+    };
+
+    const handleUnlock = async () => {
+        const ok = await vault.unlock(vaultPassword);
+        if (ok) {
+            setVaultPassword('');
+            showFeedback('Trezor odemčen', true);
+            onVaultUnlocked();
+        } else {
+            showFeedback('Nesprávné hlavní heslo', false);
+        }
+    };
+
+    const handleSetupVault = async () => {
+        if (!vaultPassword) {
+            showFeedback('Zadejte hlavní heslo pro nastavení trezoru', false);
+            return;
+        }
+        try {
+            await vault.setup(vaultPassword);
+            setVaultPassword('');
+            showFeedback('Trezor nastaven a odemčen', true);
+            onVaultUnlocked();
+        } catch {
+            showFeedback('Trezor se nepodařilo nastavit', false);
+        }
     };
 
     const entryTypeBadge = (entry: ProjectEntry) => {
@@ -114,13 +156,66 @@ export const ProjectView: React.FC<ProjectViewProps> = ({
 
                 <section className="mb-10">
                     <h2 className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em] mb-4">Údaje projektu</h2>
+
+                    <div className="mb-4 p-3 rounded-xl bg-gray-900/60 border border-gray-800 flex flex-col sm:flex-row sm:items-center gap-3">
+                        <div className="flex-1 min-w-0">
+                            <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider mb-1 ${vault.isUnlocked ? 'bg-green-500/10 text-green-400 border border-green-500/30' : vault.isConfigured ? 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/30' : 'bg-gray-800 text-gray-500'}`}>
+                                Trezor: {vault.isUnlocked ? 'odemčen' : vault.isConfigured ? 'zamčený' : 'nenastaven'}
+                            </span>
+                            <p className="text-[10px] text-gray-600">
+                                Šifrování (AES-GCM) chrání uložená data v klidu; nechrání před škodlivým kódem v odemčeném prohlížeči. Hlavní heslo se nikde neukládá – po obnovení stránky je trezor zamčený.
+                            </p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                            {!vault.isConfigured && (
+                                <>
+                                    <input
+                                        type="password"
+                                        value={vaultPassword}
+                                        onChange={(e) => setVaultPassword(e.target.value)}
+                                        placeholder="Hlavní heslo"
+                                        aria-label="Nové hlavní heslo trezoru"
+                                        className="w-40 bg-gray-900 border border-gray-800 focus:border-cyan-500/50 rounded-lg px-3 py-1.5 text-xs outline-none placeholder-gray-600"
+                                    />
+                                    <button onClick={handleSetupVault} className="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold rounded-lg transition-colors">
+                                        Nastavit trezor
+                                    </button>
+                                </>
+                            )}
+                            {vault.isConfigured && !vault.isUnlocked && (
+                                <>
+                                    <input
+                                        type="password"
+                                        value={vaultPassword}
+                                        onChange={(e) => setVaultPassword(e.target.value)}
+                                        onKeyDown={(e) => { if (e.key === 'Enter') handleUnlock(); }}
+                                        placeholder="Hlavní heslo"
+                                        aria-label="Hlavní heslo trezoru"
+                                        className="w-40 bg-gray-900 border border-gray-800 focus:border-cyan-500/50 rounded-lg px-3 py-1.5 text-xs outline-none placeholder-gray-600"
+                                    />
+                                    <button onClick={handleUnlock} className="px-3 py-1.5 bg-yellow-600 hover:bg-yellow-500 text-white text-xs font-bold rounded-lg transition-colors">
+                                        Odemknout
+                                    </button>
+                                </>
+                            )}
+                            {vault.isConfigured && vault.isUnlocked && (
+                                <button onClick={() => { vault.lock(); showFeedback('Trezor zamčen', true); }} className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-bold rounded-lg transition-colors">
+                                    Zamknout
+                                </button>
+                            )}
+                        </div>
+                    </div>
                     {project.entries.length === 0 ? (
                         <p className="text-xs text-gray-600 italic mb-4">Zatím žádné údaje. Přidejte je pomocí formuláře níže.</p>
                     ) : (
                         <div className="space-y-2">
                             {project.entries.map(entry => {
                                 const isSecret = entry.type === 'secret';
+                                const isVaultValue = isVaultRef(entry.value);
                                 const revealed = !!revealedIds[entry.id];
+                                const displayValue = isVaultValue
+                                    ? (revealed ? (decryptedValues[entry.id] ?? '…') : '')
+                                    : entry.value;
                                 return (
                                     <div key={entry.id} className="flex items-center gap-3 p-3 rounded-xl bg-gray-900/60 border border-gray-800">
                                         <div className="min-w-0 flex-1">
@@ -129,13 +224,23 @@ export const ProjectView: React.FC<ProjectViewProps> = ({
                                                 {entryTypeBadge(entry)}
                                             </div>
                                             <div className="font-mono text-xs text-gray-400 truncate">
-                                                {isSecret && !revealed ? '••••••••••••' : entry.value}
+                                                {isSecret && !revealed ? '••••••••••••' : displayValue}
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-1 shrink-0">
                                             {isSecret && (
                                                 <button
-                                                    onClick={() => setRevealedIds(prev => ({ ...prev, [entry.id]: !prev[entry.id] }))}
+                                                    onClick={async () => {
+                                                        if (isVaultValue && !revealed) {
+                                                            const plain = await vault.decrypt(entryIdFromRef(entry.value));
+                                                            if (plain === null) {
+                                                                showFeedback('Trezor je zamčený, nejprve jej odemkněte', false);
+                                                                return;
+                                                            }
+                                                            setDecryptedValues(prev => ({ ...prev, [entry.id]: plain }));
+                                                        }
+                                                        setRevealedIds(prev => ({ ...prev, [entry.id]: !prev[entry.id] }));
+                                                    }}
                                                     className="p-1.5 text-gray-500 hover:text-yellow-400 transition-colors text-xs"
                                                     title={revealed ? 'Skrýt hodnotu' : 'Zobrazit hodnotu'}
                                                 >

@@ -73,12 +73,29 @@ describe('ProjectList', () => {
 });
 
 describe('ProjectView', () => {
+    const makeVault = (overrides: Partial<Record<string, unknown>> = {}) => ({
+        isConfigured: false,
+        isUnlocked: false,
+        setup: vi.fn(async () => {}),
+        unlock: vi.fn(async () => true),
+        lock: vi.fn(),
+        encrypt: vi.fn(async (id: string) => `vault:${id}`),
+        decrypt: vi.fn(async () => null),
+        remove: vi.fn(),
+        ...overrides
+    });
+
     const baseProps = {
         onAddEntry: vi.fn(() => null),
         onUpdateEntry: vi.fn(),
         onRemoveEntry: vi.fn(),
         onOpenNote: vi.fn(),
-        onRenameProject: vi.fn()
+        onRenameProject: vi.fn(),
+        onVaultUnlocked: vi.fn()
+    };
+
+    const renderView = (project: Project, notes: Parameters<typeof ProjectView>[0]['projectNotes'] = [], vault = makeVault()) => {
+        return render(<ProjectView project={project} projectNotes={notes} {...baseProps} vault={vault as any} />);
     };
 
     beforeEach(() => {
@@ -86,8 +103,8 @@ describe('ProjectView', () => {
         vi.clearAllMocks();
     });
 
-    it('adds a typed entry with validation error for unsafe URL', () => {
-        render(<ProjectView project={makeProject()} projectNotes={[]} {...baseProps} />);
+    it('adds a typed entry with validation error for unsafe URL', async () => {
+        renderView(makeProject());
 
         fireEvent.change(screen.getByLabelText('Popisek položky'), { target: { value: 'Web' } });
         fireEvent.change(screen.getByLabelText('Typ položky'), { target: { value: 'url' } });
@@ -99,13 +116,13 @@ describe('ProjectView', () => {
 
         fireEvent.change(screen.getByLabelText('Hodnota položky'), { target: { value: 'https://example.com' } });
         fireEvent.click(screen.getByRole('button', { name: 'Přidat údaj' }));
-        expect(baseProps.onAddEntry).toHaveBeenCalledWith('p1', expect.objectContaining({ label: 'Web', type: 'url', value: 'https://example.com' }));
+        await waitFor(() => expect(baseProps.onAddEntry).toHaveBeenCalledWith('p1', expect.objectContaining({ label: 'Web', type: 'url', value: 'https://example.com' })));
     });
 
     it('masks secret values until revealed and copies exact content', async () => {
         const writeText = vi.fn().mockResolvedValue(undefined);
         Object.assign(navigator, { clipboard: { writeText } });
-        render(<ProjectView project={makeProject({ entries: [makeEntry()] })} projectNotes={[]} {...baseProps} />);
+        renderView(makeProject({ entries: [makeEntry()] }));
 
         expect(screen.getByText('••••••••••••')).toBeInTheDocument();
         expect(screen.queryByText('super-tajny-klic')).not.toBeInTheDocument();
@@ -121,7 +138,7 @@ describe('ProjectView', () => {
     it('opens only safe URLs in a new tab', () => {
         const open = vi.fn();
         vi.stubGlobal('open', open);
-        render(<ProjectView project={makeProject({ entries: [makeEntry({ type: 'url', value: 'https://example.com' })] })} projectNotes={[]} {...baseProps} />);
+        renderView(makeProject({ entries: [makeEntry({ type: 'url', value: 'https://example.com' })] }));
 
         fireEvent.click(screen.getByTitle('Otevřít v nové kartě'));
         expect(open).toHaveBeenCalledWith('https://example.com', '_blank', 'noopener,noreferrer');
@@ -132,9 +149,42 @@ describe('ProjectView', () => {
         const notes = [
             { id: 'n1', title: 'Plán', content: 'Kroky', categoryId: 'c', projectId: 'p1', createdAt: 0, updatedAt: 0, type: 'text' as const }
         ];
-        render(<ProjectView project={makeProject()} projectNotes={notes} {...baseProps} />);
+        renderView(makeProject(), notes);
 
         fireEvent.click(screen.getByText('Plán'));
         expect(baseProps.onOpenNote).toHaveBeenCalledWith('n1');
+    });
+
+    it('decrypts vault-protected secrets only when the vault is unlocked', async () => {
+        const lockedVault = makeVault({ isConfigured: true, isUnlocked: false });
+        const { unmount } = renderView(makeProject({ entries: [makeEntry({ value: 'vault:e1' })] }), [], lockedVault);
+
+        fireEvent.click(screen.getByTitle('Zkopírovat hodnotu'));
+        await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Trezor je zamčený'));
+        unmount();
+
+        const unlockedVault = makeVault({
+            isConfigured: true,
+            isUnlocked: true,
+            decrypt: vi.fn(async () => 'odemykaci-obsah')
+        });
+        const writeText = vi.fn().mockResolvedValue(undefined);
+        Object.assign(navigator, { clipboard: { writeText } });
+        renderView(makeProject({ entries: [makeEntry({ value: 'vault:e1' })] }), [], unlockedVault);
+
+        expect(screen.queryByText('odemykaci-obsah')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByTitle('Zobrazit hodnotu'));
+        await waitFor(() => expect(screen.getByText('odemykaci-obsah')).toBeInTheDocument());
+
+        fireEvent.click(screen.getByTitle('Zkopírovat hodnotu'));
+        await waitFor(() => expect(writeText).toHaveBeenCalledWith('odemykaci-obsah'));
+    });
+
+    it('locks and unlocks the vault through the vault panel', async () => {
+        const vault = makeVault({ isConfigured: true, isUnlocked: true });
+        renderView(makeProject(), [], vault);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Zamknout' }));
+        expect(vault.lock).toHaveBeenCalled();
     });
 });
