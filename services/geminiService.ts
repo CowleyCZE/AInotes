@@ -1,16 +1,10 @@
 import { Note, Category, AIAction, RhymeAnalysis, AnalysisResult, AiMode } from '../types';
-import { GoogleGenAI } from "@google/genai";
 
 const OLLAMA_BASE_URL = 'http://localhost:11434';
 // Defaultní lehčí modely pro stabilitu v Termuxu
 export const PRIMARY_OLLAMA_MODEL = 'qwen2.5-coder:0.5b'; // Pro JSON a logiku (rychlý)
 export const CREATIVE_OLLAMA_MODEL = 'qwen2.5:1.5b';       // Pro text, chat a rýmy (chytrý)
 const FALLBACK_OLLAMA_MODEL = 'qwen2.5:0.5b';
-
-// Gemini configuration
-const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY || '';
-const client = GEMINI_API_KEY ? new GoogleGenAI({ apiKey: GEMINI_API_KEY }) : null;
-const GEMINI_MODEL = "gemini-1.5-flash";
 
 // Helper for Ollama
 async function callOllama(messages: object[], format: string | null = null, model: string = PRIMARY_OLLAMA_MODEL): Promise<string> {
@@ -53,23 +47,9 @@ async function callOllama(messages: object[], format: string | null = null, mode
   }
 }
 
-// Main AI call with fallback logic
+// Main AI call
 async function callAI(systemPrompt: string, userPrompt: string, isJson: boolean = false, model: string = PRIMARY_OLLAMA_MODEL): Promise<string> {
-    if (client) {
-        try {
-            console.log(`[Gemini] Používám API: ${GEMINI_MODEL}`);
-            const response = await client.getGenerativeModel({ 
-                model: GEMINI_MODEL,
-                systemInstruction: systemPrompt 
-            }).generateContent(userPrompt);
-            const text = response.response.text();
-            return isJson ? text.replace(/```json/g, '').replace(/```/g, '').trim() : text;
-        } catch (error) {
-            console.error("Gemini API failed, falling back to Ollama:", error);
-        }
-    }
-
-    // Fallback to Ollama
+    // Ollama
     const messages = [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userPrompt }
@@ -178,7 +158,6 @@ const findRelevantNotes = (query: string, notes: Note[], limit: number = 5): Not
 
 // Streaming Chat Session
 export class AISession {
-    private chat: any = null;
     private ollamaHistory: { role: string; content: string }[] = [];
     private systemInstruction: string;
     private model: string;
@@ -192,16 +171,6 @@ Odpovídej česky, buď stručný, ale nápomocný.
 Pokud se uživatel ptá na něco, co má v poznámkách, použij poskytnutý kontext.
 Pokud v poznámkách odpověď není, řekni to, ale zkus odpovědět obecně.`;
         
-        if (client) {
-            this.chat = client.getGenerativeModel({ 
-                model: GEMINI_MODEL
-            }).startChat({
-                history: [],
-                generationConfig: {
-                    maxOutputTokens: 2048,
-                }
-            });
-        }
         this.ollamaHistory.push({ role: 'system', content: this.systemInstruction });
     }
 
@@ -214,21 +183,7 @@ Pokud v poznámkách odpověď není, řekni to, ale zkus odpovědět obecně.`;
 
         const augmentedMessage = `UŽIVATELŮV DOTAZ: ${message}${context}`;
 
-        if (this.chat) {
-            try {
-                const result = await this.chat.sendMessageStream(augmentedMessage);
-                for await (const chunk of result.stream) {
-                    const text = chunk.text();
-                    yield { text };
-                }
-                return;
-            } catch (error) {
-                console.error("Gemini stream failed, falling back to Ollama:", error);
-                this.chat = null; 
-            }
-        }
-
-        // Ollama Fallback
+        // Ollama
         this.ollamaHistory.push({ role: 'user', content: augmentedMessage });
         const response = await fetch(`${OLLAMA_BASE_URL}/api/chat`, {
             method: 'POST',
@@ -286,22 +241,6 @@ Vrať POUZE JSON pole. Pokud nic nenajdeš, vrať [].`;
     } catch (_e) {
         return [];
     }
-};
-
-export const createNoteFromAudio = async (base64Audio: string, mimeType: string, _existingCategories: Category[]): Promise<ProcessedNote> => {
-    if (!client) throw new Error("Hlasové poznámky vyžadují Gemini API klíč.");
-    
-    const prompt = "Přepiš toto audio do strukturované poznámky v češtině. Vrať JSON: { title, category, formattedContent, tags }";
-    
-    const model = client.getGenerativeModel({ model: GEMINI_MODEL });
-    const response = await model.generateContent([
-        prompt,
-        { inlineData: { data: base64Audio, mimeType } }
-    ]);
-    
-    const text = response.response.text();
-    const cleanText = text.replace(/```json/g, '').replace(/```/g, '').trim();
-    return JSON.parse(cleanText);
 };
 
 export const analyzeLyricsRhymeAndMeter = async (lyrics: string, model: string = CREATIVE_OLLAMA_MODEL): Promise<RhymeAnalysis> => {

@@ -177,9 +177,8 @@ describe('GeminiService', () => {
         expect(result.meterAnalysis).toContain('tetrametr');
     });
 
-    it.skip('should initialize chat session with notes', () => {
-        // Note: This test is skipped because AISession constructor requires Gemini client
-        // which cannot be easily mocked in the test environment
+    it('should initialize chat session with notes', () => {
+        // AISession po odstranění Gemini nevyžaduje žádného klienta
         const mockNotes = [
             { 
                 id: 'note-1', 
