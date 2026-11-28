@@ -1,5 +1,5 @@
 # Opravy a plán vývoje – AInotes
-Poslední aktualizace: 2026-11-28 (bod 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)  
+Poslední aktualizace: 2026-11-28 (bod 1–16 hotovo; bod 17 rozpracován)  
 Legenda: [ ] nehotovo | [~] rozpracováno | [x] hotovo  
 Priority: P1 kritické pro funkční a bezpečný základ | P2 důležité | P3 následná vylepšení
 
@@ -156,6 +156,13 @@ Současná aplikace již má poznámky ukládané v prohlížeči a studio umí 
 - Závislosti: 1, 8, 9, 13
 - Poznámka po dokončení: 2026-11-28 – Odstraněny zbytky pozastaveného skladatelského AI vývoje: z `hooks/useMusicStudio.ts` odebrána vnitřní rhyme analýza (`handleAnalyzeRhyme`, `showRhymeAnalyzer`, `rhymeAnalysis`, `isAnalyzingRhyme`) a importy `analyzeLyricsRhymeAndMeter`, z `services/geminiService.ts` odebrány `analyzeLyricsRhymeAndMeter` i `deepLyricScan` (nahrazen volitelným Groq Deep Lyric Scanem z bodu 13) a z `types.ts` nepoužívané typy `RhymeAnalysis`, `AiMode`, `AnalysisResult`, `SmartSuggestion`, `Variant`, `LyricSegment`. Z `NoteView.tsx` odstraněn falešný badge „Tempo (BPM) 128 / AI SYNC“, který sliboval nefunkční funkci. Zachováno: editor, historie verzí, výběr více textů a jejich souběžné čtení, Meta Tags editor, `lyric` záznamy i jejich obsah; funkční AI prvky (Deep Lyric Scan, rychlé akce) zůstávají jen přes volitelný Groq. Testy: odebrány 2 zastaralé testy odstraněných funkcí, zbývající 127/127 prochází, `npm run verify` exit code 0.
 
+### 17. [~] Nahradit Tailwind CDN lokální instalací (P1, typ: chyba kódu)
+- Soubor/funkce: `index.html`, `index.tsx`, nový `index.css`, `vite.config.ts`, `package.json`
+- Popis problému: Tailwind utility tříd se načítají skriptem z `https://cdn.tailwindcss.com`, takže základní vzhled i použitelnost závisí na síťovém připojení, což odporuje cíli „základ nesmí vyžadovat síťové připojení“; CDN skript také není určen pro produkci a zpomaluje start.
+- Navržené řešení: nainstalovat `tailwindcss` + `@tailwindcss/vite` (v4, zdarma), přidat `index.css` s `@import "tailwindcss"`, importovat jej v `index.tsx`, zapojit plugin do `vite.config.ts` a odstranit CDN skript z `index.html`. Obsah detekuje v4 automaticky; žádné tailwind.config není nutné.
+- Ověření: `npm install`, `npm run verify` (tsc, lint, testy, build) exit code 0; v sestaveném CSS jsou použité utility třídy; ruční kontrola, že aplikace na `http://localhost:3000` vypadá a chová se stejně i při vypnutém internetu (vyvíjející se drobné vizuální rozdíly v4 proti CDN oznámit).
+- Závislosti: žádné
+- Poznámka po dokončení: nevyplněno
 
 
 ---
