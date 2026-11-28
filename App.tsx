@@ -3,12 +3,10 @@ import { useNotes } from './hooks/useNotes';
 import { useChat } from './hooks/useChat';
 import { useMusicStudio } from './hooks/useMusicStudio';
 import { useUI } from './hooks/useUI';
-import { useAudioRecorder } from './hooks/useAudioRecorder';
 import { ChatView } from './components/ChatView';
 import { SongwriterStudio } from './components/SongwriterStudio';
 import { NoteView } from './components/NoteView';
 import { CategoryTree } from './components/CategoryTree';
-import { createNoteFromAudio } from './services/geminiService';
 import Fuse from 'fuse.js';
 import { 
     PlusIcon, MusicIcon, BrainIcon, XIcon 
@@ -19,28 +17,7 @@ export default function App() {
     const chatHook = useChat();
     const musicHook = useMusicStudio();
     const uiHook = useUI();
-    const audioHook = useAudioRecorder();
-    const [isTranscribing, setIsTranscribing] = useState(false);
     const contentAreaRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        const processAudio = async () => {
-            if (audioHook.audioBase64) {
-                setIsTranscribing(true);
-                try {
-                    const result = await createNoteFromAudio(audioHook.audioBase64, audioHook.mimeType, notesHook.categories);
-                    notesHook.handleAudioTranscription(result);
-                } catch (err) {
-                    console.error("Transcription failed:", err);
-                    notesHook.setToast({ message: "Přepis audia selhal", type: 'error' });
-                } finally {
-                    setIsTranscribing(false);
-                    audioHook.resetAudio();
-                }
-            }
-        };
-        processAudio();
-    }, [audioHook.audioBase64, audioHook.mimeType, notesHook, audioHook]);
 
     const allTags = useMemo(() => {
         if (!Array.isArray(notesHook.notes)) return [];
@@ -120,20 +97,6 @@ export default function App() {
                         <div className="flex flex-col gap-2 mb-6">
                             <button onClick={() => notesHook.createNewNote(notesHook.selectedCategoryId === "all" ? notesHook.categories[0]?.id || "default" : notesHook.selectedCategoryId, uiHook.activeSection === 'music' ? 'lyric' : 'text')} className="flex items-center justify-center w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-3 rounded-xl shadow-lg shadow-cyan-600/20 transition-all hover:scale-[1.02]">
                                 <PlusIcon className="h-5 w-5 mr-2" /> Nová Poznámka
-                            </button>
-                            
-                            <button 
-                                onClick={audioHook.isRecording ? audioHook.stopRecording : audioHook.startRecording} 
-                                disabled={isTranscribing}
-                                className={`flex items-center justify-center w-full font-bold py-3 rounded-xl transition-all hover:scale-[1.02] border-2 ${audioHook.isRecording ? 'bg-red-600/20 border-red-500 text-red-500 animate-pulse' : 'bg-gray-800 border-gray-700 text-gray-400 hover:border-gray-600'} ${isTranscribing ? 'opacity-50 cursor-not-allowed' : ''}`}
-                            >
-                                {isTranscribing ? (
-                                    <><div className="w-4 h-4 border-2 border-t-purple-500 border-gray-600 rounded-full animate-spin mr-2"></div> Přepisování...</>
-                                ) : audioHook.isRecording ? (
-                                    <><div className="w-3 h-3 bg-red-500 rounded-full mr-2"></div> {audioHook.formatTime(audioHook.recordingTime)} Stop</>
-                                ) : (
-                                    <><span className="mr-2">🎤</span> Hlasová poznámka</>
-                                )}
                             </button>
                         </div>
                         <nav className="flex-grow overflow-y-auto space-y-1 pr-2 custom-scrollbar">

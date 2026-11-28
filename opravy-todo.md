@@ -28,13 +28,13 @@ Současná aplikace již má poznámky ukládané v prohlížeči a studio umí 
 
 ## Aktivní body
 
-### 1. [ ] Odstranit Gemini a definovat volitelný bezplatný režim (P1, typ: vylepšení)
+### 1. [~] Odstranit Gemini a definovat volitelný bezplatný režim (P1, typ: vylepšení)
 - Soubor/funkce: `package.json`, `package-lock.json`, `services/geminiService.ts`, `vite.config.ts`, `.env.example`, AI volání v `hooks/` a `components/`
 - Popis problému: aplikace inicializuje Gemini z `VITE_GEMINI_API_KEY`, ale uživatel nechce Gemini API; SDK volání navíc nyní selhávají. AI není podmínkou pro základní zápisník.
 - Navržené řešení: odstranit Gemini SDK, Gemini klíč z konfigurace a Gemini-specific fallback. Základní funkce nesmí při chybějícím AI nastavení padat ani zobrazovat nefunkční ovládání. Nechat Groq jako samostatný volitelný pozdější bod č. 13; nevolat žádné AI automaticky.
 - Ověření: `rg` nenajde aktivní Gemini importy, klíče ani volání; build a testy fungují bez `.env` a bez síťových AI služeb.
 - Závislosti: žádné
-- Poznámka po dokončení: nevyplněno
+- Poznámka po dokončení: 2026-11-28 – Odstraněn @google/genai z package.json, Gemini klíč z vite.config.ts a .env.example, Gemini větve z services/geminiService.ts (callAI i AISession) a funkce createNoteFromAudio. Z App.tsx odstraněn hlasový přepis (vyžadoval Gemini klíč), useAudioRecorder už se nepoužívá; soubor hooks/useAudioRecorder.ts zůstává pro budoucí řešení. V tests/geminiService.test.ts odeskipován test inicializace chat session a opraven mock typu. Čeká na ověření: npm install, rg po Gemini, npx tsc --noEmit, npm run lint, npm test -- --run, npm run build.
 
 ### 2. [ ] Stabilizovat typy a ověřovací příkazy projektu (P1, typ: chyba kódu)
 - Soubor/funkce: `tsconfig.json`, `package.json`, `firebaseConfig.ts`, `components/NoteView.tsx`, `App.tsx`, dotčené testy

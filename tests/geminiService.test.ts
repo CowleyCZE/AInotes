@@ -134,7 +134,7 @@ describe('GeminiService', () => {
                 title: 'Hudební nástroje', 
                 content: 'Kytara, klavír',
                 tags: [],
-                type: 'note' as const,
+                type: 'text' as const,
                 createdAt: 0,
                 updatedAt: 0,
                 history: []
@@ -177,16 +177,14 @@ describe('GeminiService', () => {
         expect(result.meterAnalysis).toContain('tetrametr');
     });
 
-    it.skip('should initialize chat session with notes', () => {
-        // Note: This test is skipped because AISession constructor requires Gemini client
-        // which cannot be easily mocked in the test environment
+    it('should initialize chat session with notes', () => {
         const mockNotes = [
             { 
                 id: 'note-1', 
                 title: 'First Note', 
                 content: 'Content',
                 tags: [],
-                type: 'note' as const,
+                type: 'text' as const,
                 createdAt: 0,
                 updatedAt: 0,
                 history: []
