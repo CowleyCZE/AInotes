@@ -7,7 +7,6 @@ import {
 } from './Icons';
 import { SimpleMarkdownRenderer } from './SimpleMarkdownRenderer';
 import { SlashCommandMenu } from './SlashCommandMenu';
-import { deepLyricScan } from '../services/geminiService';
 import { VersionHistoryPanel } from './VersionHistoryPanel';
 import { formatDate } from '../services/utils';
 
@@ -39,10 +38,12 @@ interface NoteViewProps {
     handleMouseUp: (e: React.MouseEvent<HTMLDivElement>) => void;
     toolbarPosition: { top: number; left: number } | null;
     handleCopyText: () => void;
-    handleAIAction: (action: AIAction) => void;
+    handleAIAction: (action: AIAction, selectedText?: string) => void;
     isAIActionLoading: boolean;
     handleAIProcess: () => void;
     isLoadingAI: boolean;
+    aiEnabled: boolean;
+    onDeepScan?: (content: string) => Promise<string>;
     textToAppend: string;
     setTextToAppend: (val: string) => void;
     handleAIAppend: () => void;
@@ -62,20 +63,20 @@ export const NoteView: React.FC<NoteViewProps> = ({
     isLinkingLoading, toggleChatMode, saveStatus,
     error, contentAreaRef, handleMouseUp, toolbarPosition,
     handleCopyText, handleAIAction, isAIActionLoading, handleAIProcess,
-    isLoadingAI, textToAppend, setTextToAppend, handleAIAppend,
+    isLoadingAI, aiEnabled, onDeepScan, textToAppend, setTextToAppend, handleAIAppend,
     isAppendingAI, categories, projects, onAssignProject, onInternalLinkClick, onClose
 }) => {
     const [isAnalyzing, setIsAnalyzing] = useState(false);
     const [showHistory, setShowHistory] = useState(false);
 
     const handleDeepScan = async () => {
+        if (!onDeepScan) return;
         setIsAnalyzing(true);
         try {
-            const result = await deepLyricScan(editingContent);
-            console.log("Deep Scan Result:", result);
-            alert("AI analýza rytmu a rýmů dokončena. Podrobnosti v konzoli.");
+            const result = await onDeepScan(editingContent);
+            alert(result || 'Analýza dokončena.');
         } catch (_e) {
-            alert("Analýza selhala.");
+            alert('Analýza selhala.');
         } finally {
             setIsAnalyzing(false);
         }
@@ -283,17 +284,19 @@ export const NoteView: React.FC<NoteViewProps> = ({
                                     <MusicIcon className="h-3 w-3" /> Lyric Architecture
                                 </h4>
                                 <div className="space-y-3">
-                                    <button 
-                                        onClick={handleDeepScan}
-                                        disabled={isAnalyzing}
-                                        className={`w-full flex items-center justify-between p-4 rounded-xl bg-purple-600/10 border border-purple-500/20 text-purple-300 text-sm font-medium transition-all hover:bg-purple-600/20 group ${isAnalyzing ? 'animate-pulse' : ''}`}
-                                    >
-                                        <div className="flex items-center gap-3">
-                                            <ActivityIcon className="h-4 w-4 text-purple-400" />
-                                            <span>Deep Lyric Scan</span>
-                                        </div>
-                                        <SparklesIcon className={`h-3 w-3 ${isAnalyzing ? 'animate-spin' : 'opacity-0 group-hover:opacity-100'}`} />
-                                    </button>
+                                    {aiEnabled && (
+                                        <button 
+                                            onClick={handleDeepScan}
+                                            disabled={isAnalyzing}
+                                            className={`w-full flex items-center justify-between p-4 rounded-xl bg-purple-600/10 border border-purple-500/20 text-purple-300 text-sm font-medium transition-all hover:bg-purple-600/20 group ${isAnalyzing ? 'animate-pulse' : ''}`}
+                                        >
+                                            <div className="flex items-center gap-3">
+                                                <ActivityIcon className="h-4 w-4 text-purple-400" />
+                                                <span>Deep Lyric Scan</span>
+                                            </div>
+                                            <SparklesIcon className={`h-3 w-3 ${isAnalyzing ? 'animate-spin' : 'opacity-0 group-hover:opacity-100'}`} />
+                                        </button>
+                                    )}
                                     
                                     <div className="p-4 rounded-xl bg-gray-800/30 border border-gray-700/50 flex justify-between items-center group">
                                         <div>
@@ -320,7 +323,7 @@ export const NoteView: React.FC<NoteViewProps> = ({
                                 </div>
                             </section>
                         </>
-                    ) : (
+                    ) : aiEnabled ? (
                         <section>
                             <h4 className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
                                 <SparklesIcon className="h-3 w-3 text-cyan-400" /> Intelligence
@@ -359,7 +362,7 @@ export const NoteView: React.FC<NoteViewProps> = ({
                                 </div>
                             </div>
                         </section>
-                    )}
+                    ) : null}
 
                 </aside>
             </div>
@@ -383,9 +386,13 @@ export const NoteView: React.FC<NoteViewProps> = ({
                     className="fixed z-50 flex items-center gap-0.5 bg-gray-900 border border-gray-700 shadow-[0_10px_40px_rgba(0,0,0,0.5)] rounded-xl p-1 animate-in zoom-in-95 duration-200 backdrop-blur-xl"
                     style={{ top: toolbarPosition.top, left: toolbarPosition.left, transform: 'translateX(-50%)' }}
                 >
-                    <button onClick={() => handleAIAction('summarize')} disabled={isAIActionLoading} className="p-2 text-gray-400 hover:text-cyan-400 hover:bg-cyan-500/10 rounded-lg transition-all" title="Shrnout"><SummarizeIcon className="h-4 w-4" /></button>
-                    <button onClick={() => handleAIAction('fix_grammar')} disabled={isAIActionLoading} className="p-2 text-gray-400 hover:text-green-400 hover:bg-green-500/10 rounded-lg transition-all" title="Opravit gramatiku"><GrammarIcon className="h-4 w-4" /></button>
-                    <button onClick={() => handleAIAction('translate_en')} disabled={isAIActionLoading} className="p-2 text-gray-400 hover:text-blue-400 hover:bg-blue-500/10 rounded-lg transition-all" title="Přeložit do AJ"><TranslateIcon className="h-4 w-4" /></button>
+                    {aiEnabled && (
+                        <>
+                            <button onClick={() => handleAIAction('summarize', window.getSelection()?.toString() ?? '')} disabled={isAIActionLoading} className="p-2 text-gray-400 hover:text-cyan-400 hover:bg-cyan-500/10 rounded-lg transition-all" title="Shrnout"><SummarizeIcon className="h-4 w-4" /></button>
+                            <button onClick={() => handleAIAction('fix_grammar', window.getSelection()?.toString() ?? '')} disabled={isAIActionLoading} className="p-2 text-gray-400 hover:text-green-400 hover:bg-green-500/10 rounded-lg transition-all" title="Opravit gramatiku"><GrammarIcon className="h-4 w-4" /></button>
+                            <button onClick={() => handleAIAction('translate_en', window.getSelection()?.toString() ?? '')} disabled={isAIActionLoading} className="p-2 text-gray-400 hover:text-blue-400 hover:bg-blue-500/10 rounded-lg transition-all" title="Přeložit do AJ"><TranslateIcon className="h-4 w-4" /></button>
+                        </>
+                    )}
                     <div className="w-[1px] h-4 bg-gray-800 mx-1"></div>
                     <button onClick={handleCopyText} className="p-2 text-gray-400 hover:text-white hover:bg-gray-800 rounded-lg transition-all"><CopyIcon className="h-4 w-4" /></button>
                 </div>

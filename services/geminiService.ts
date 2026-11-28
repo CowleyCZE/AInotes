@@ -131,7 +131,7 @@ Struktura: { "segments": [{ "id": "1", "originalText": "...", "isProblematic": t
 };
 
 // Helper for finding relevant notes (Simple RAG)
-const findRelevantNotes = (query: string, notes: Note[], limit: number = 5): Note[] => {
+export const findRelevantNotes = (query: string, notes: Note[], limit: number = 5): Note[] => {
     const searchTerms = query.toLowerCase().split(/\s+/).filter(t => t.length > 2);
     if (searchTerms.length === 0) return notes.slice(0, limit);
 

@@ -85,6 +85,21 @@ describe('ProjectView', () => {
         ...overrides
     });
 
+    const makeAi = (overrides: Partial<Record<string, unknown>> = {}) => ({
+        provider: 'none',
+        model: 'llama-3.3-70b-versatile',
+        groqKey: '',
+        hasGroqKey: false,
+        isAiEnabled: false,
+        keyStoredInVault: false,
+        enableGroq: vi.fn(),
+        disableAi: vi.fn(),
+        saveGroqKey: vi.fn(async () => {}),
+        clearGroqKey: vi.fn(),
+        confirmExternalSend: vi.fn(() => true),
+        ...overrides
+    });
+
     const baseProps = {
         onAddEntry: vi.fn(() => null),
         onUpdateEntry: vi.fn(),
@@ -94,8 +109,8 @@ describe('ProjectView', () => {
         onVaultUnlocked: vi.fn()
     };
 
-    const renderView = (project: Project, notes: Parameters<typeof ProjectView>[0]['projectNotes'] = [], vault = makeVault()) => {
-        return render(<ProjectView project={project} projectNotes={notes} {...baseProps} vault={vault as any} />);
+    const renderView = (project: Project, notes: Parameters<typeof ProjectView>[0]['projectNotes'] = [], vault = makeVault(), ai = makeAi()) => {
+        return render(<ProjectView project={project} projectNotes={notes} {...baseProps} vault={vault as any} ai={ai as any} />);
     };
 
     beforeEach(() => {
@@ -186,5 +201,26 @@ describe('ProjectView', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'Zamknout' }));
         expect(vault.lock).toHaveBeenCalled();
+    });
+
+    it('výchozí AI provider je Bez AI bez klíče', () => {
+        renderView(makeProject(), [], makeVault(), makeAi());
+        const select = screen.getByLabelText('AI poskytovatel') as HTMLSelectElement;
+        expect(select.value).toBe('none');
+        expect(screen.queryByLabelText('Groq API klíč')).toBeNull();
+    });
+
+    it('zapnutý Groq nabídne zadání modelu a klíče', () => {
+        renderView(makeProject(), [], makeVault(), makeAi({ provider: 'groq', hasGroqKey: false, isAiEnabled: false }));
+        expect(screen.getByLabelText('Groq model')).toBeDefined();
+        expect(screen.getByLabelText('Groq API klíč')).toBeDefined();
+    });
+
+    it('uloží Groq klíč přes saveGroqKey', async () => {
+        const ai = makeAi({ provider: 'groq', isAiEnabled: true });
+        renderView(makeProject(), [], makeVault(), ai);
+        fireEvent.change(screen.getByLabelText('Groq API klíč'), { target: { value: 'novey-klic' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Uložit klíč' }));
+        await waitFor(() => expect(ai.saveGroqKey).toHaveBeenCalledWith('novey-klic'));
     });
 });

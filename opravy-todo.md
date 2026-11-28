@@ -1,5 +1,5 @@
 # Opravy a plán vývoje – AInotes
-Poslední aktualizace: 2026-11-28 (bod 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)  
+Poslední aktualizace: 2026-11-28 (bod 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13)  
 Legenda: [ ] nehotovo | [~] rozpracováno | [x] hotovo  
 Priority: P1 kritické pro funkční a bezpečný základ | P2 důležité | P3 následná vylepšení
 
@@ -124,13 +124,13 @@ Současná aplikace již má poznámky ukládané v prohlížeči a studio umí 
 - Závislosti: 1–11
 - Poznámka po dokončení: 2026-11-28 – Pokrytí kritických cest zkontrolováno a doplněno v předchozích bodech: projektový CRUD (`useProjects.test.ts`, `projectStorage.test.ts`), textové/secret/url položky včetně validace a maskování (`useProjects`, `ProjectComponents`), kopírování a bezpečné odkazy (`entryActions.test.ts`, `ProjectComponents`), zamykání trezoru a dešifrování jen po odemčení (`vault.test.ts`, `ProjectComponents`), export/import zálohy s validací a rollbackem (`backup.test.ts`), migrace legacy dat (`projectStorage`, `useProjects`), souběžné zobrazení textů (`SongwriterStudio.test.tsx`), poznámky/chat/studio/UI (`hooks/*.test.ts`). Přidán sjednocený příkaz `npm run verify` (`typecheck && lint && test --run && build`), vše běží lokálně bez externích API, žádné reálné klíče ani Firebase. Přidán CI workflow `.github/workflows/ci.yml` (Node 20, `npm ci` + `npm run verify` na push do main a PR). Ověřeno: `npm run verify` exit code 0, 99/99 testů (16 souborů), `tsc --noEmit` bez chyb, ESLint 0 chyb (13 varování), produkční build úspěšný.
 
-### 13. [ ] Přidat Groq pouze jako volitelný AI doplněk (P2, typ: chybějící funkce)
+### 13. [x] Přidat Groq pouze jako volitelný AI doplněk (P2, typ: chybějící funkce)
 - Soubor/funkce: `services/` nový provider, nastavení aplikace, `.env.example`, dokumentace
 - Popis problému: uživatel nechce Gemini; případná AI má využívat Groq, ale aplikace musí zůstat použitelná bez AI účtu/klíče a nesmí klíč vystavit v produkčním bundle.
 - Navržené řešení: až po dokončení offline základů přidat explicitně zapínatelný Groq provider přes bezpečný proxy/serverový způsob nebo lokální vývojovou konfiguraci. Nepředstírat, že libovolný osobní účet/API volání je bez omezení bezplatné; zobrazit uživateli případné limity a nabídnout vypnutí. Klíč nikdy nevkládat do klientského JS; pokud se používá osobní klíč z trezoru, vyžádat potvrzení před odesláním obsahu externímu poskytovateli.
 - Ověření: provider je testován mocky, bez klíče se AI tlačítka nezobrazují/nejsou aktivní a vše ostatní funguje; síťový požadavek odešle obsah jen po explicitní akci uživatele.
 - Závislosti: 1, 6, 12
-- Poznámka po dokončení: nevyplněno
+- Poznámka po dokončení: 2026-11-28 – Přidán volitelný Groq provider. Nový `services/groqService.ts`: klient Groq API (OpenAI-kompatibilní chat completions), ověření klíče, sestavení promptů pro rychlé akce, reorganizaci, doplnění textu, analýzu textů a chat s kontextem poznámek; výchozí model `llama-3.3-70b-versatile` a konstanta s upozorněním na externí službu a limity tarifu. Nový `hooks/useAI.ts`: explicitní zapínání/vypínání (výchozí „Bez AI“), nastavení se ukládá do `ainotes_ai_v1`, API klíč se nikdy neukládá v otevřeném textu – s odemčeným trezorem se ukládá zašifrovaně (záznam `ai-groq-key`) a po odemčení se automaticky načte, bez trezoru zůstává jen v paměti do restartu. Před každým odesláním obsahu externí službě se zobrazí potvrzení s informací o odesílání a limitech. UI: panel „AI asistent (volitelné)“ v ProjectView (provider, model, klíč), AI prvky v NoteView (rychlé akce, AI Reorganizace, Smart Append, Deep Lyric Scan) se bez aktivního AI zobrazují jen pasivně/skryté a nyní jsou skutečně funkční přes Groq; chat podporuje Groq i dál lokální Ollamu. `.env.example` varuje před vkládáním klíčů přes VITE_* (skončily by v bundle). Ověřeno: 9 testů `hooks/useAI.test.ts` + 7 testů `tests/groqService.test.ts` (mockovaný fetch, bez reálných klíčů) + 3 nové UI testy AI panelu, celkem 118/118 testů, `npm run verify` exit code 0 (tsc, ESLint 0 chyb, testy, build).
 
 ### 14. [ ] Přidat hledání a navigaci napříč projekty (P2, typ: vylepšení)
 - Soubor/funkce: `App.tsx`, projektové a poznámkové seznamy, `services/utils.ts`

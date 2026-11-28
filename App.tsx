@@ -1,10 +1,15 @@
 import React, { useMemo, useEffect, useState, useRef } from 'react';
+import { AIAction } from './types';
 import { useNotes } from './hooks/useNotes';
 import { useChat } from './hooks/useChat';
 import { useMusicStudio } from './hooks/useMusicStudio';
 import { useProjects } from './hooks/useProjects';
 import { useVault } from './hooks/useVault';
+import { useAI } from './hooks/useAI';
 import { useUI } from './hooks/useUI';
+import {
+    chatCompletion, quickActionMessages, reorganizeMessages, appendMessages, scanLyricsMessages
+} from './services/groqService';
 import { ChatView } from './components/ChatView';
 import { SongwriterStudio } from './components/SongwriterStudio';
 import { NoteView } from './components/NoteView';
@@ -18,12 +23,79 @@ import {
 
 export default function App() {
     const notesHook = useNotes();
-    const chatHook = useChat();
     const vaultHook = useVault();
+    const aiHook = useAI(vaultHook);
+    const chatHook = useChat({
+        getGroqConfig: () => aiHook.isAiEnabled ? { apiKey: aiHook.groqKey, model: aiHook.model } : null,
+        onBeforeExternalSend: () => aiHook.confirmExternalSend()
+    });
     const projectsHook = useProjects(vaultHook);
     const musicHook = useMusicStudio(projectsHook.activeProjectId);
     const uiHook = useUI();
     const contentAreaRef = useRef<HTMLDivElement>(null);
+    const [isAIActionLoading, setIsAIActionLoading] = useState(false);
+    const [isLoadingAI, setIsLoadingAI] = useState(false);
+    const [isAppendingAI, setIsAppendingAI] = useState(false);
+    const [textToAppend, setTextToAppend] = useState('');
+
+    const runGroqAction = async <T,>(action: () => Promise<T>): Promise<T | null> => {
+        if (!aiHook.isAiEnabled) return null;
+        if (!aiHook.confirmExternalSend()) return null;
+        try {
+            return await action();
+        } catch (error) {
+            alert(error instanceof Error ? error.message : 'AI akce selhala.');
+            return null;
+        }
+    };
+
+    const parseJsonAnswer = (response: string) =>
+        JSON.parse(response.replace(/```json/g, '').replace(/```/g, '').trim());
+
+    const handleAIQuickAction = async (action: AIAction, selectedText?: string) => {
+        const text = (selectedText ?? '').trim();
+        if (!text || isAIActionLoading) return;
+        setIsAIActionLoading(true);
+        const result = await runGroqAction(() =>
+            chatCompletion(quickActionMessages(action, text), aiHook.groqKey, aiHook.model)
+        );
+        setIsAIActionLoading(false);
+        if (result && notesHook.selectedNote) {
+            notesHook.setEditingContent(notesHook.editingContent.replace(text, result.trim()));
+        }
+    };
+
+    const handleAIProcess = async () => {
+        if (!notesHook.selectedNote || isLoadingAI) return;
+        setIsLoadingAI(true);
+        const categoryNames = notesHook.categories.map(c => c.name).join(', ');
+        const result = await runGroqAction(async () =>
+            parseJsonAnswer(await chatCompletion(reorganizeMessages(notesHook.editingContent, categoryNames), aiHook.groqKey, aiHook.model))
+        );
+        setIsLoadingAI(false);
+        if (result) {
+            if (typeof result.title === 'string') notesHook.setEditingTitle(result.title);
+            if (typeof result.formattedContent === 'string') notesHook.setEditingContent(result.formattedContent);
+            if (Array.isArray(result.tags)) notesHook.setEditingTags((prev: string[]) => Array.from(new Set([...prev, ...result.tags])));
+        }
+    };
+
+    const handleAIAppend = async () => {
+        if (isAppendingAI || !textToAppend.trim()) return;
+        setIsAppendingAI(true);
+        const result = await runGroqAction(async () =>
+            parseJsonAnswer(await chatCompletion(appendMessages(textToAppend, notesHook.editingContent), aiHook.groqKey, aiHook.model))
+        );
+        setIsAppendingAI(false);
+        if (result && typeof result.appendedContent === 'string') {
+            notesHook.setEditingContent(`${notesHook.editingContent}\n\n${result.appendedContent}`);
+            setTextToAppend('');
+        }
+    };
+
+    const handleDeepScan = (content: string): Promise<string> =>
+        runGroqAction(() => chatCompletion(scanLyricsMessages(content), aiHook.groqKey, aiHook.model))
+            .then(result => result ?? '');
 
     const allTags = useMemo(() => {
         if (!Array.isArray(notesHook.notes)) return [];
@@ -307,6 +379,7 @@ export default function App() {
                         onUpdateEntry={(projectId, entryId, patch) => projectsHook.updateEntry(projectId, entryId, patch)}
                         onRemoveEntry={projectsHook.removeEntry}
                         vault={vaultHook}
+                        ai={aiHook}
                         onVaultUnlocked={() => { projectsHook.migrateSecretsToVault(); }}
                         onOpenNote={(noteId) => {
                             uiHook.setActiveSection('notes');
@@ -347,10 +420,12 @@ export default function App() {
                         error={null}
                         contentAreaRef={contentAreaRef} handleMouseUp={() => {}}
                         toolbarPosition={uiHook.toolbarPosition} handleCopyText={async () => {}}
-                        handleAIAction={async () => {}} isAIActionLoading={false}
-                        handleAIProcess={async () => {}} isLoadingAI={false}
-                        textToAppend="" setTextToAppend={() => {}} handleAIAppend={async () => {}}
-                        isAppendingAI={false} categories={notesHook.categories}
+                        handleAIAction={handleAIQuickAction} isAIActionLoading={isAIActionLoading}
+                        handleAIProcess={handleAIProcess} isLoadingAI={isLoadingAI}
+                        aiEnabled={aiHook.isAiEnabled}
+                        onDeepScan={handleDeepScan}
+                        textToAppend={textToAppend} setTextToAppend={setTextToAppend} handleAIAppend={handleAIAppend}
+                        isAppendingAI={isAppendingAI} categories={notesHook.categories}
                         projects={projectsHook.projects}
                         onAssignProject={(projectId) => notesHook.assignNoteToProject(notesHook.selectedNote!.id, projectId)}
                         onInternalLinkClick={notesHook.setSelectedNoteId}

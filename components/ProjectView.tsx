@@ -7,6 +7,8 @@ import {
     collectBackup, validateBackup, applyBackup, downloadBackup, hasPlaintextSecrets
 } from '../services/backup';
 import type { VaultApi } from '../hooks/useVault';
+import type { AiApi } from '../hooks/useAI';
+import { GROQ_LIMITS_NOTE } from '../services/groqService';
 import { formatDate } from '../services/utils';
 
 interface ProjectViewProps {
@@ -18,6 +20,7 @@ interface ProjectViewProps {
     onOpenNote: (noteId: string) => void;
     onRenameProject: (projectId: string, name: string) => void;
     vault: VaultApi;
+    ai: AiApi;
     onVaultUnlocked: () => void;
 }
 
@@ -32,7 +35,7 @@ const ENTRY_TYPE_LABELS: Record<ProjectEntryType, string> = {
 const ENTRY_TYPE_OPTIONS: ProjectEntryType[] = ['text', 'secret', 'path', 'url', 'custom'];
 
 export const ProjectView: React.FC<ProjectViewProps> = ({
-    project, projectNotes, onAddEntry, onUpdateEntry, onRemoveEntry, onOpenNote, onRenameProject, vault, onVaultUnlocked
+    project, projectNotes, onAddEntry, onUpdateEntry, onRemoveEntry, onOpenNote, onRenameProject, vault, ai, onVaultUnlocked
 }) => {
     const [label, setLabel] = useState('');
     const [type, setType] = useState<ProjectEntryType>('text');
@@ -43,6 +46,8 @@ export const ProjectView: React.FC<ProjectViewProps> = ({
     const [decryptedValues, setDecryptedValues] = useState<Record<string, string>>({});
     const [feedback, setFeedback] = useState<{ message: string; ok: boolean } | null>(null);
     const [vaultPassword, setVaultPassword] = useState('');
+    const [groqModelInput, setGroqModelInput] = useState('');
+    const [groqKeyInput, setGroqKeyInput] = useState('');
     const fileInputRef = React.useRef<HTMLInputElement>(null);
 
     const showFeedback = (message: string, ok: boolean) => {
@@ -437,6 +442,69 @@ export const ProjectView: React.FC<ProjectViewProps> = ({
                             aria-label="Soubor zálohy"
                         />
                     </div>
+                </section>
+
+                <section className="bg-gray-800/40 rounded-xl p-6 border border-gray-700/50">
+                    <h2 className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em] mb-4">AI asistent (volitelné)</h2>
+                    <p className="text-xs text-gray-500 mb-4">Aplikace plně funguje bez AI. Groq je externí služba a aktivuje se jen explicitně.</p>
+                    <p className="text-xs text-amber-400/80 mb-4">{GROQ_LIMITS_NOTE}</p>
+                    <div className="flex items-center gap-3 mb-4">
+                        <select
+                            value={ai.provider}
+                            onChange={(e) => {
+                                if (e.target.value === 'groq') ai.enableGroq(groqModelInput || undefined);
+                                else ai.disableAi();
+                            }}
+                            aria-label="AI poskytovatel"
+                            className="bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200"
+                        >
+                            <option value="none">Bez AI</option>
+                            <option value="groq">Groq (externí)</option>
+                        </select>
+                        {ai.provider === 'groq' && (
+                            <input
+                                value={groqModelInput || ai.model}
+                                onChange={(e) => setGroqModelInput(e.target.value)}
+                                onBlur={() => { if (groqModelInput.trim()) ai.enableGroq(groqModelInput); }}
+                                placeholder="Model (např. llama-3.3-70b-versatile)"
+                                aria-label="Groq model"
+                                className="flex-1 bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200"
+                            />
+                        )}
+                    </div>
+                    {ai.provider === 'groq' && (
+                        <div className="space-y-2">
+                            <input
+                                type="password"
+                                value={groqKeyInput}
+                                onChange={(e) => setGroqKeyInput(e.target.value)}
+                                placeholder={ai.hasGroqKey ? 'Klíč je nastaven (uložen skrytě)' : 'Vlož Groq API klíč'}
+                                aria-label="Groq API klíč"
+                                className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200"
+                            />
+                            <p className="text-[11px] text-gray-500">
+                                {vault.isUnlocked
+                                    ? 'Klíč se uloží zašifrovaně v trezoru.'
+                                    : 'Trezor je zamčený – klíč zůstane jen v paměti do obnovení stránky. Nastav trezor výše pro trvalé šifrované uložení.'}
+                            </p>
+                            <div className="flex gap-2">
+                                <button
+                                    onClick={async () => { await ai.saveGroqKey(groqKeyInput); setGroqKeyInput(''); showFeedback('Klíč uložen', true); }}
+                                    className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white text-sm font-bold rounded-lg transition-colors"
+                                >
+                                    Uložit klíč
+                                </button>
+                                {ai.hasGroqKey && (
+                                    <button
+                                        onClick={() => { ai.clearGroqKey(); showFeedback('Klíč odstraněn', true); }}
+                                        className="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-200 text-sm font-bold rounded-lg transition-colors"
+                                    >
+                                        Odstranit klíč
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    )}
                 </section>
             </div>
         </div>

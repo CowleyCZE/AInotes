@@ -1,13 +1,21 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ChatMessage, Note } from '../types';
-import { initializeChatWithNotes, AISession } from '../services/geminiService';
+import { initializeChatWithNotes, AISession, findRelevantNotes } from '../services/geminiService';
+import { buildChatMessages, chatCompletion } from '../services/groqService';
 
-export function useChat() {
+interface UseChatOptions {
+    getGroqConfig?: () => { apiKey: string; model: string } | null;
+    onBeforeExternalSend?: () => boolean;
+}
+
+export function useChat(options?: UseChatOptions) {
     const [isChatMode, setIsChatMode] = useState(false);
     const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
     const [chatInput, setChatInput] = useState("");
     const [isChatLoading, setIsChatLoading] = useState(false);
     const aiSessionRef = useRef<AISession | null>(null);
+    const optionsRef = useRef(options);
+    optionsRef.current = options;
 
     useEffect(() => {
         const storedChat = localStorage.getItem('ainotes_chat');
@@ -28,13 +36,33 @@ export function useChat() {
         setChatInput('');
         setIsChatLoading(true);
 
+        const assistantMsgId = (Date.now() + 1).toString();
+        let assistantText = "";
+
+        const groq = optionsRef.current?.getGroqConfig?.();
+        if (groq && groq.apiKey) {
+            const allowed = optionsRef.current?.onBeforeExternalSend?.() ?? true;
+            if (!allowed) {
+                setChatMessages(prev => [...prev, { id: assistantMsgId, role: 'model', text: 'Odeslání obsahu externí AI bylo zrušeno.' }]);
+                setIsChatLoading(false);
+                return;
+            }
+            try {
+                const answer = await chatCompletion(buildChatMessages(currentInput, findRelevantNotes(currentInput, allNotes)), groq.apiKey, groq.model);
+                setChatMessages(prev => [...prev, { id: assistantMsgId, role: 'model', text: answer }]);
+            } catch (error) {
+                console.error("Chat error:", error);
+                setChatMessages(prev => [...prev, { id: assistantMsgId, role: 'model', text: error instanceof Error ? error.message : 'Komunikace s AI selhala.' }]);
+            } finally {
+                setIsChatLoading(false);
+            }
+            return;
+        }
+
         // Inicializace session pokud neexistuje
         if (!aiSessionRef.current) {
             aiSessionRef.current = initializeChatWithNotes(allNotes);
         }
-
-        const assistantMsgId = (Date.now() + 1).toString();
-        let assistantText = "";
 
         try {
             const stream = aiSessionRef.current.sendMessageStream(currentInput);
