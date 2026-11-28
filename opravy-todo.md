@@ -1,5 +1,5 @@
 # Opravy a plán vývoje – AInotes
-Poslední aktualizace: 2026-11-28 (bod 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13)  
+Poslední aktualizace: 2026-11-28 (bod 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14)  
 Legenda: [ ] nehotovo | [~] rozpracováno | [x] hotovo  
 Priority: P1 kritické pro funkční a bezpečný základ | P2 důležité | P3 následná vylepšení
 
@@ -132,13 +132,13 @@ Současná aplikace již má poznámky ukládané v prohlížeči a studio umí 
 - Závislosti: 1, 6, 12
 - Poznámka po dokončení: 2026-11-28 – Přidán volitelný Groq provider. Nový `services/groqService.ts`: klient Groq API (OpenAI-kompatibilní chat completions), ověření klíče, sestavení promptů pro rychlé akce, reorganizaci, doplnění textu, analýzu textů a chat s kontextem poznámek; výchozí model `llama-3.3-70b-versatile` a konstanta s upozorněním na externí službu a limity tarifu. Nový `hooks/useAI.ts`: explicitní zapínání/vypínání (výchozí „Bez AI“), nastavení se ukládá do `ainotes_ai_v1`, API klíč se nikdy neukládá v otevřeném textu – s odemčeným trezorem se ukládá zašifrovaně (záznam `ai-groq-key`) a po odemčení se automaticky načte, bez trezoru zůstává jen v paměti do restartu. Před každým odesláním obsahu externí službě se zobrazí potvrzení s informací o odesílání a limitech. UI: panel „AI asistent (volitelné)“ v ProjectView (provider, model, klíč), AI prvky v NoteView (rychlé akce, AI Reorganizace, Smart Append, Deep Lyric Scan) se bez aktivního AI zobrazují jen pasivně/skryté a nyní jsou skutečně funkční přes Groq; chat podporuje Groq i dál lokální Ollamu. `.env.example` varuje před vkládáním klíčů přes VITE_* (skončily by v bundle). Ověřeno: 9 testů `hooks/useAI.test.ts` + 7 testů `tests/groqService.test.ts` (mockovaný fetch, bez reálných klíčů) + 3 nové UI testy AI panelu, celkem 118/118 testů, `npm run verify` exit code 0 (tsc, ESLint 0 chyb, testy, build).
 
-### 14. [ ] Přidat hledání a navigaci napříč projekty (P2, typ: vylepšení)
+### 14. [x] Přidat hledání a navigaci napříč projekty (P2, typ: vylepšení)
 - Soubor/funkce: `App.tsx`, projektové a poznámkové seznamy, `services/utils.ts`
 - Popis problému: při více projektech a záznamech je nutné rychle najít hodnotu bez ručního otevírání všech sekcí.
 - Navržené řešení: přidat hledání přes názvy projektů, popisky, běžné texty, poznámky a plány. Tajné hodnoty nezařazovat do výsledků ani indexu vyhledávání. Přidat filtrování typů a snadný návrat k naposledy otevřenému projektu.
 - Ověření: testy hledání české diakritiky, filtru projektu/typu a potvrzení, že hledání nevrací obsah tajemství.
 - Závislosti: 4, 5, 8, 10
-- Poznámka po dokončení: nevyplněno
+- Poznámka po dokončení: 2026-11-28 – Nový `services/globalSearch.ts`: jednotné výsledky hledání (projekty, položky, poznámky) s Fuse.js v7 a `ignoreDiacritics: true` (odpouští českou diakritiku), limit 20 výsledků. Tajné hodnoty se do indexu nikdy nedostanou – u secret položek se indexuje jen popisek a typ (detail „Tajný údaj“), ověřeno testem proti serializovanému indexu i výsledkům včetně `vault:` referencí. Nový `components/GlobalSearchPanel.tsx` v bočním panelu sekce Projekty: fulltext přes názvy projektů, popisky, položky i poznámky napříč projekty, filtr typu (Vše/Projekty/Poznámky/Položky), klik na výsledek otevře projekt nebo poznámku, tlačítko „Zpět: <projekt>“ se vrací k naposledy otevřenému projektu (App sleduje předchozí aktivní projekt). Ověřeno: 7 testů `tests/globalSearch.test.ts` (diakritika, filtr typu, tajné hodnoty v indexu i výsledcích, vault reference, prázdný dotaz, vlastní typ položky) + 4 testy `tests/GlobalSearchPanel.test.tsx` (navigace, nezobrazení tajné hodnoty, filtr, návrat), celkem 129/129 testů, `npm run verify` exit code 0.
 
 ### 15. [ ] Uvést dokumentaci a aplikaci do souladu s cílovým použitím (P2, typ: vylepšení)
 - Soubor/funkce: `README.md`, `DOKUMENTACE_FUNKCI.md`, `DOKUMENTACE_TESTU.md`, `GEMINI.md`, `.env.example`

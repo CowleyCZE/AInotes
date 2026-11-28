@@ -16,6 +16,7 @@ import { NoteView } from './components/NoteView';
 import { CategoryTree } from './components/CategoryTree';
 import { ProjectList } from './components/ProjectList';
 import { ProjectView } from './components/ProjectView';
+import { GlobalSearchPanel } from './components/GlobalSearchPanel';
 import Fuse from 'fuse.js';
 import { 
     PlusIcon, MusicIcon, BrainIcon, XIcon 
@@ -33,6 +34,19 @@ export default function App() {
     const musicHook = useMusicStudio(projectsHook.activeProjectId);
     const uiHook = useUI();
     const contentAreaRef = useRef<HTMLDivElement>(null);
+    const [lastProjectId, setLastProjectId] = useState<string | null>(null);
+
+    const handleSelectProject = (projectId: string) => {
+        if (projectId !== projectsHook.activeProjectId) {
+            setLastProjectId(projectsHook.activeProjectId);
+        }
+        projectsHook.selectProject(projectId);
+    };
+
+    const lastProject = useMemo(
+        () => projectsHook.projects.find(p => p.id === lastProjectId) ?? null,
+        [projectsHook.projects, lastProjectId]
+    );
     const [isAIActionLoading, setIsAIActionLoading] = useState(false);
     const [isLoadingAI, setIsLoadingAI] = useState(false);
     const [isAppendingAI, setIsAppendingAI] = useState(false);
@@ -197,14 +211,27 @@ export default function App() {
                 </div>
 
                 {uiHook.activeSection === 'projects' ? (
-                    <ProjectList
-                        projects={projectsHook.projects}
-                        activeProjectId={projectsHook.activeProjectId}
-                        onSelect={projectsHook.selectProject}
-                        onCreate={(name) => projectsHook.createProject(name)}
-                        onRename={projectsHook.renameProject}
-                        onDelete={projectsHook.deleteProject}
-                    />
+                    <>
+                        <GlobalSearchPanel
+                            projects={projectsHook.projects}
+                            notes={notesHook.notes}
+                            lastProjectName={lastProject && lastProject.id !== projectsHook.activeProjectId ? lastProject.name : null}
+                            onOpenProject={handleSelectProject}
+                            onOpenNote={(noteId) => {
+                                uiHook.setActiveSection('notes');
+                                notesHook.setSelectedNoteId(noteId);
+                            }}
+                            onReturnToLastProject={() => { if (lastProject) handleSelectProject(lastProject.id); }}
+                        />
+                        <ProjectList
+                            projects={projectsHook.projects}
+                            activeProjectId={projectsHook.activeProjectId}
+                            onSelect={handleSelectProject}
+                            onCreate={(name) => projectsHook.createProject(name)}
+                            onRename={projectsHook.renameProject}
+                            onDelete={projectsHook.deleteProject}
+                        />
+                    </>
                 ) : uiHook.activeSection === 'notes' ? (
                     <>
                         <div className="flex flex-col gap-2 mb-6">
