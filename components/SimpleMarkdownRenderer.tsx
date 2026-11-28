@@ -2,7 +2,10 @@ import React, { useMemo, useEffect, useState, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
+import rehypeSanitize, { defaultSchema } from 'rehype-sanitize';
 import { PlusIcon } from './Icons';
+
+const sanitizeSchema = { ...defaultSchema };
 
 // --- MARKDOWN RENDERER ---
 interface SimpleMarkdownRendererProps {
@@ -23,7 +26,7 @@ export const SimpleMarkdownRenderer: React.FC<SimpleMarkdownRendererProps> = ({ 
         <div className="prose prose-invert max-w-none leading-relaxed text-gray-300">
             <ReactMarkdown 
                 remarkPlugins={[remarkGfm]} 
-                rehypePlugins={[rehypeRaw]}
+                rehypePlugins={[rehypeRaw, [rehypeSanitize, sanitizeSchema]]}
                 components={{
                     // Custom handler for links to support internal note switching
                     a: ({ node: _node, ...props }) => {

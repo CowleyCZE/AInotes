@@ -1,5 +1,5 @@
 # Opravy a plán vývoje – AInotes
-Poslední aktualizace: 2026-11-28 (bod 1, 2, 3, 4, 5, 6, 7, 8, 9, 10)  
+Poslední aktualizace: 2026-11-28 (bod 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11)  
 Legenda: [ ] nehotovo | [~] rozpracováno | [x] hotovo  
 Priority: P1 kritické pro funkční a bezpečný základ | P2 důležité | P3 následná vylepšení
 
@@ -108,13 +108,13 @@ Současná aplikace již má poznámky ukládané v prohlížeči a studio umí 
 - Závislosti: 3, 6, 8, 9
 - Poznámka po dokončení: 2026-11-28 – Přidán `services/backup.ts`: export/import kompletní zálohy (`ainotes-backup` v1) všech dat aplikace (workspace s projekty a tajnými údaji, poznámky, kategorie, chat, texty písní, kompozice, obsah zdrojů, trezor), bez klíče motivu. Export před stažením upozorní, pokud záloha obsahuje tajné údaje v otevřeném textu (trezor nenastaven/odemčený); šifrované tajné údaje se exportují výhradně jako `vault:` reference a po obnově zůstává trezor uzamčený (nutné hlavní heslo). Import validuje soubor (JSON, formát, verze ≤ 1, struktura), před přepsáním vyžaduje explicitní potvrzení (nikdy netiše nepřepíše) a při selhání zápisu (kvóta) obnoví snapshot původních dat. Ukládání workspace převedeno na atomický zápis `writeJsonAtomic` (dočasný klíč + přesun, původní data zůstávají při chybě zachována) a persistenční efekt poznámek/kategorií ošetřuje kvótu hláškou bez ztráty dat v aplikaci. Ověřeno: 6 nových testů (`tests/backup.test.ts` – round-trip export/import, poškozený soubor, idempotentní duplicitní import, kvóta s rollbackem, šifrované tajné údaje v exportu, detekce otevřených tajných údajů), celkem 95 testů prochází, `tsc --noEmit` bez chyb, ESLint 0 chyb, produkční build úspěšný.
 
-### 11. [ ] Opravit bezpečnost vykreslování poznámek a odkazů (P1, typ: bezpečnost)
+### 11. [x] Opravit bezpečnost vykreslování poznámek a odkazů (P1, typ: bezpečnost)
 - Soubor/funkce: `components/SimpleMarkdownRenderer.tsx`
 - Popis problému: renderer používá `rehype-raw` bez sanitizace a vykresluje uživatelský obsah poznámek.
 - Navržené řešení: odstranit raw HTML nebo přidat a správně nakonfigurovat sanitizaci; zachovat interní odkazy poznámek a bezpečné běžné Markdown odkazy.
 - Ověření: testy ověří, že HTML event handlery a `javascript:` URL nevykonají/nevykreslí aktivní skript, a že interní odkazy stále fungují.
 - Závislosti: žádné
-- Poznámka po dokončení: nevyplněno
+- Poznámka po dokončení: 2026-11-28 – Přidána sanitizace raw HTML v `components/SimpleMarkdownRenderer.tsx`: za `rehype-raw` následuje `rehype-sanitize` (nová závislost) s výchozím GitHub schématem. Ověřeno empiricky i testy: `javascript:` URL se z odkazů odstraní (odkaz zůstane jako text bez href), `<script>` a `<iframe>` se nevykreslí, HTML event handlery (`onerror`, `onclick`) se odstraní. Zachováno: interní odkazy poznámek (`[[id|Titul]]` i raw `<a href="#id">`) nadále přepínají poznámky přes `onLinkClick`, bezpečné `http(s)` Markdown odkazy se otevírají externě s `rel="noopener noreferrer"`, GFM tabulky, kód a běžné formátování fungují dál. Nové testy: 4 v `tests/SimpleMarkdownRenderer.test.tsx` (javascript: URL, skripty/event handlery, externí odkaz s noopener, interní raw odkaz), celkem 99 testů prochází, `tsc --noEmit` bez chyb, ESLint 0 chyb, produkční build úspěšný.
 
 ### 12. [ ] Dokončit funkční ověření a kritické testy uživatelských cest (P1, typ: vylepšení)
 - Soubor/funkce: `tests/`, `hooks/*.test.ts`, `package.json`, CI konfigurace
