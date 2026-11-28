@@ -28,13 +28,13 @@ Současná aplikace již má poznámky ukládané v prohlížeči a studio umí 
 
 ## Aktivní body
 
-### 1. [~] Odstranit Gemini a definovat volitelný bezplatný režim (P1, typ: vylepšení)
+### 1. [x] Odstranit Gemini a definovat volitelný bezplatný režim (P1, typ: vylepšení)
 - Soubor/funkce: `package.json`, `package-lock.json`, `services/geminiService.ts`, `vite.config.ts`, `.env.example`, AI volání v `hooks/` a `components/`
 - Popis problému: aplikace inicializuje Gemini z `VITE_GEMINI_API_KEY`, ale uživatel nechce Gemini API; SDK volání navíc nyní selhávají. AI není podmínkou pro základní zápisník.
 - Navržené řešení: odstranit Gemini SDK, Gemini klíč z konfigurace a Gemini-specific fallback. Základní funkce nesmí při chybějícím AI nastavení padat ani zobrazovat nefunkční ovládání. Nechat Groq jako samostatný volitelný pozdější bod č. 13; nevolat žádné AI automaticky.
 - Ověření: `rg` nenajde aktivní Gemini importy, klíče ani volání; build a testy fungují bez `.env` a bez síťových AI služeb.
 - Závislosti: žádné
-- Poznámka po dokončení: 2026-11-28 – Odebrán `@google/genai` z `package.json`, Gemini konfigurace a fallbacky ze `services/geminiService.ts` (AI nyní volá pouze Ollamu), Gemini definice z `vite.config.ts`, klíč z `.env.example`. Z `App.tsx` odebrán hlasový přepis závislý na Gemini (import, efekt, tlačítko Hlasová poznámka). Odepsán skip testu AISession v `tests/geminiService.test.ts`. Změny na větvi `fix/odstranit-gemini`; `package-lock.json` je nutné sladit pomocí `npm install` a celé ověřit příkazy `npx tsc --noEmit`, `npm run lint`, `npm test -- --run`, `npm run build` – čeká na CLI AI. Dokumentace (README, GEMINI.md apod.) zůstává pro bod 15.
+- Poznámka po dokončení: 2026-11-28 – Odebrán `@google/genai` z `package.json`, Gemini konfigurace a fallbacky ze `services/geminiService.ts` (AI nyní volá pouze Ollamu), Gemini definice z `vite.config.ts`, klíč z `.env.example`. Z `App.tsx` odebrán hlasový přepis závislý na Gemini (import, efekt, tlačítko Hlasová poznámka). Odepsán skip testu AISession v `tests/geminiService.test.ts`. Ověřeno CLI AI na větvi `fix/odstranit-gemini`: `npm install` (package-lock sladěn, −54 balíčků), grep bez aktivních Gemini volání/klíčů, `npm run lint` OK (10 varování), `npm test -- --run` OK (43/43, 0 přeskočeno), `npm run build` OK (610.67 kB chunk). `npx tsc --noEmit` stále hlásí 17 předexistujících chyb – řeší bod 2.
 
 ### 2. [ ] Stabilizovat typy a ověřovací příkazy projektu (P1, typ: chyba kódu)
 - Soubor/funkce: `tsconfig.json`, `package.json`, `firebaseConfig.ts`, `components/NoteView.tsx`, `App.tsx`, dotčené testy
