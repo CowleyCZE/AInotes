@@ -1,5 +1,5 @@
 # Opravy a plán vývoje – AInotes
-Poslední aktualizace: 2026-11-28 (bod 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11)  
+Poslední aktualizace: 2026-11-28 (bod 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)  
 Legenda: [ ] nehotovo | [~] rozpracováno | [x] hotovo  
 Priority: P1 kritické pro funkční a bezpečný základ | P2 důležité | P3 následná vylepšení
 
@@ -116,13 +116,13 @@ Současná aplikace již má poznámky ukládané v prohlížeči a studio umí 
 - Závislosti: žádné
 - Poznámka po dokončení: 2026-11-28 – Přidána sanitizace raw HTML v `components/SimpleMarkdownRenderer.tsx`: za `rehype-raw` následuje `rehype-sanitize` (nová závislost) s výchozím GitHub schématem. Ověřeno empiricky i testy: `javascript:` URL se z odkazů odstraní (odkaz zůstane jako text bez href), `<script>` a `<iframe>` se nevykreslí, HTML event handlery (`onerror`, `onclick`) se odstraní. Zachováno: interní odkazy poznámek (`[[id|Titul]]` i raw `<a href="#id">`) nadále přepínají poznámky přes `onLinkClick`, bezpečné `http(s)` Markdown odkazy se otevírají externě s `rel="noopener noreferrer"`, GFM tabulky, kód a běžné formátování fungují dál. Nové testy: 4 v `tests/SimpleMarkdownRenderer.test.tsx` (javascript: URL, skripty/event handlery, externí odkaz s noopener, interní raw odkaz), celkem 99 testů prochází, `tsc --noEmit` bez chyb, ESLint 0 chyb, produkční build úspěšný.
 
-### 12. [ ] Dokončit funkční ověření a kritické testy uživatelských cest (P1, typ: vylepšení)
+### 12. [x] Dokončit funkční ověření a kritické testy uživatelských cest (P1, typ: vylepšení)
 - Soubor/funkce: `tests/`, `hooks/*.test.ts`, `package.json`, CI konfigurace
 - Popis problému: současný build prošel, ale typová kontrola selhala a chybí UI pokrytí klíčových toků. Předání aplikace jako hotové musí být podloženo opakovatelnou kontrolou.
 - Navržené řešení: přidat testy projektového CRUD, textových/secret/url položek, kopírování, odkazů, zamčení trezoru, export/import, migrace a souběžného zobrazení lyric textů. Nastavit lokální/CI příkaz tak, aby testy, lint, typy a build běžely bez externích API. Nepoužívat skutečné klíče ani produkční Firebase.
 - Ověření: všechny existující a nové testy projdou; `npx tsc --noEmit`, `npm run lint`, `npm test -- --run`, `npm run build` mají exit code 0.
 - Závislosti: 1–11
-- Poznámka po dokončení: nevyplněno
+- Poznámka po dokončení: 2026-11-28 – Pokrytí kritických cest zkontrolováno a doplněno v předchozích bodech: projektový CRUD (`useProjects.test.ts`, `projectStorage.test.ts`), textové/secret/url položky včetně validace a maskování (`useProjects`, `ProjectComponents`), kopírování a bezpečné odkazy (`entryActions.test.ts`, `ProjectComponents`), zamykání trezoru a dešifrování jen po odemčení (`vault.test.ts`, `ProjectComponents`), export/import zálohy s validací a rollbackem (`backup.test.ts`), migrace legacy dat (`projectStorage`, `useProjects`), souběžné zobrazení textů (`SongwriterStudio.test.tsx`), poznámky/chat/studio/UI (`hooks/*.test.ts`). Přidán sjednocený příkaz `npm run verify` (`typecheck && lint && test --run && build`), vše běží lokálně bez externích API, žádné reálné klíče ani Firebase. Přidán CI workflow `.github/workflows/ci.yml` (Node 20, `npm ci` + `npm run verify` na push do main a PR). Ověřeno: `npm run verify` exit code 0, 99/99 testů (16 souborů), `tsc --noEmit` bez chyb, ESLint 0 chyb (13 varování), produkční build úspěšný.
 
 ### 13. [ ] Přidat Groq pouze jako volitelný AI doplněk (P2, typ: chybějící funkce)
 - Soubor/funkce: `services/` nový provider, nastavení aplikace, `.env.example`, dokumentace
