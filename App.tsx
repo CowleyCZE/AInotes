@@ -2,11 +2,14 @@ import React, { useMemo, useEffect, useState, useRef } from 'react';
 import { useNotes } from './hooks/useNotes';
 import { useChat } from './hooks/useChat';
 import { useMusicStudio } from './hooks/useMusicStudio';
+import { useProjects } from './hooks/useProjects';
 import { useUI } from './hooks/useUI';
 import { ChatView } from './components/ChatView';
 import { SongwriterStudio } from './components/SongwriterStudio';
 import { NoteView } from './components/NoteView';
 import { CategoryTree } from './components/CategoryTree';
+import { ProjectList } from './components/ProjectList';
+import { ProjectView } from './components/ProjectView';
 import Fuse from 'fuse.js';
 import { 
     PlusIcon, MusicIcon, BrainIcon, XIcon 
@@ -16,6 +19,7 @@ export default function App() {
     const notesHook = useNotes();
     const chatHook = useChat();
     const musicHook = useMusicStudio();
+    const projectsHook = useProjects();
     const uiHook = useUI();
     const contentAreaRef = useRef<HTMLDivElement>(null);
 
@@ -34,10 +38,21 @@ export default function App() {
         return notesHook.notes.filter(n => n.type === 'lyric');
     }, [notesHook.notes]);
 
+    const projectNotes = useMemo(() => {
+        if (!projectsHook.activeProject) return [];
+        return notesHook.notes.filter(n => n && n.projectId === projectsHook.activeProject!.id);
+    }, [notesHook.notes, projectsHook.activeProject]);
+
     const filteredNotes = useMemo(() => {
         if (!Array.isArray(notesHook.notes)) return [];
         const isMusic = uiHook.activeSection === 'music';
-        const relevantNotes = notesHook.notes.filter(n => n && (isMusic ? n.type === 'lyric' : n.type !== 'lyric'));
+        const activeProjectId = projectsHook.activeProject?.id;
+        const relevantNotes = notesHook.notes.filter(n => {
+            if (!n) return false;
+            if (isMusic ? n.type !== 'lyric' : n.type === 'lyric') return false;
+            if (activeProjectId && n.projectId && n.projectId !== activeProjectId) return false;
+            return true;
+        });
         let filtered = [...relevantNotes].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
         
         if (notesHook.searchTerm.trim()) {
@@ -56,7 +71,7 @@ export default function App() {
             }
         }
         return filtered;
-    }, [notesHook.notes, notesHook.selectedCategoryId, notesHook.searchTerm, notesHook.selectedTag, uiHook.activeSection]);
+    }, [notesHook.notes, notesHook.selectedCategoryId, notesHook.searchTerm, notesHook.selectedTag, uiHook.activeSection, projectsHook.activeProject]);
 
     if (!notesHook.isDataLoaded) {
         return (
@@ -79,23 +94,38 @@ export default function App() {
 
                 <div className="flex mb-6 bg-gray-800/50 p-1 rounded-xl border border-gray-700">
                     <button 
+                        onClick={() => uiHook.setActiveSection('projects')} 
+                        className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all ${uiHook.activeSection === 'projects' ? 'bg-gray-700 text-cyan-400 shadow-lg' : 'text-gray-500 hover:text-gray-300'}`}
+                    >
+                        Projekty
+                    </button>
+                    <button 
                         onClick={() => uiHook.setActiveSection('notes')} 
-                        className={`flex-1 py-2 rounded-lg text-sm font-bold transition-all ${uiHook.activeSection === 'notes' ? 'bg-gray-700 text-cyan-400 shadow-lg' : 'text-gray-500 hover:text-gray-300'}`}
+                        className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all ${uiHook.activeSection === 'notes' ? 'bg-gray-700 text-cyan-400 shadow-lg' : 'text-gray-500 hover:text-gray-300'}`}
                     >
                         Poznámky
                     </button>
                     <button 
                         onClick={() => uiHook.setActiveSection('music')} 
-                        className={`flex-1 py-2 rounded-lg text-sm font-bold transition-all ${uiHook.activeSection === 'music' ? 'bg-purple-600/20 text-purple-400 shadow-lg' : 'text-gray-500 hover:text-gray-300'}`}
+                        className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all ${uiHook.activeSection === 'music' ? 'bg-purple-600/20 text-purple-400 shadow-lg' : 'text-gray-500 hover:text-gray-300'}`}
                     >
                         Studio
                     </button>
                 </div>
 
-                {uiHook.activeSection === 'notes' ? (
+                {uiHook.activeSection === 'projects' ? (
+                    <ProjectList
+                        projects={projectsHook.projects}
+                        activeProjectId={projectsHook.activeProjectId}
+                        onSelect={projectsHook.selectProject}
+                        onCreate={(name) => projectsHook.createProject(name)}
+                        onRename={projectsHook.renameProject}
+                        onDelete={projectsHook.deleteProject}
+                    />
+                ) : uiHook.activeSection === 'notes' ? (
                     <>
                         <div className="flex flex-col gap-2 mb-6">
-                            <button onClick={() => notesHook.createNewNote(notesHook.selectedCategoryId === "all" ? notesHook.categories[0]?.id || "default" : notesHook.selectedCategoryId, uiHook.activeSection === 'music' ? 'lyric' : 'text')} className="flex items-center justify-center w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-3 rounded-xl shadow-lg shadow-cyan-600/20 transition-all hover:scale-[1.02]">
+                            <button onClick={() => notesHook.createNewNote(notesHook.selectedCategoryId === "all" ? notesHook.categories[0]?.id || "default" : notesHook.selectedCategoryId, 'text', projectsHook.activeProjectId || undefined)} className="flex items-center justify-center w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-3 rounded-xl shadow-lg shadow-cyan-600/20 transition-all hover:scale-[1.02]">
                                 <PlusIcon className="h-5 w-5 mr-2" /> Nová Poznámka
                             </button>
                         </div>
@@ -124,7 +154,7 @@ export default function App() {
                 ) : (
                     <div className="flex-grow flex flex-col p-4 overflow-y-auto custom-scrollbar">
                         <button
-                            onClick={() => notesHook.createNewNote(notesHook.selectedCategoryId === "all" ? "lyrics" : notesHook.selectedCategoryId, 'lyric')}
+                            onClick={() => notesHook.createNewNote(notesHook.selectedCategoryId === "all" ? "lyrics" : notesHook.selectedCategoryId, 'lyric', projectsHook.activeProjectId || undefined)}
                             className="w-full bg-purple-600 hover:bg-purple-500 text-white font-bold py-3 rounded-xl shadow-lg shadow-purple-600/20 transition-all hover:scale-[1.02] mb-4 flex items-center justify-center gap-2"
                         >
                             <PlusIcon className="h-5 w-5" /> Nový text skladby
@@ -253,7 +283,7 @@ export default function App() {
                         syncScrollMode={musicHook.syncScrollMode}
                         setSyncScrollMode={musicHook.setSyncScrollMode}
                         isAnalyzingRhyme={musicHook.isAnalyzingRhyme}
-                        onAnalyzeRhyme={musicHook.handleAnalyzeRhyme}
+                        onAnalyzeRhyme={() => musicHook.handleAnalyzeRhyme()}
                         onClose={() => musicHook.setIsSongwriterMode(false)}
                         showRhymeAnalyzer={musicHook.showRhymeAnalyzer}
                         setShowRhymeAnalyzer={musicHook.setShowRhymeAnalyzer}
@@ -270,6 +300,20 @@ export default function App() {
                         saveCompositionToLocalStorage={musicHook.saveCompositionToLocalStorage}
                         creativeModel={localStorage.getItem('ainotes_creative_model') || ""}
                         setCreativeModel={() => {}}
+                        removeNoteFromStudio={musicHook.removeNoteFromStudio}
+                    />
+                ) : uiHook.activeSection === 'projects' && projectsHook.activeProject ? (
+                    <ProjectView
+                        project={projectsHook.activeProject}
+                        projectNotes={projectNotes}
+                        onAddEntry={projectsHook.addEntry}
+                        onUpdateEntry={(projectId, entryId, patch) => projectsHook.updateEntry(projectId, entryId, patch)}
+                        onRemoveEntry={projectsHook.removeEntry}
+                        onOpenNote={(noteId) => {
+                            uiHook.setActiveSection('notes');
+                            notesHook.setSelectedNoteId(noteId);
+                        }}
+                        onRenameProject={projectsHook.renameProject}
                     />
                 ) : notesHook.selectedNote ? (
                     <NoteView

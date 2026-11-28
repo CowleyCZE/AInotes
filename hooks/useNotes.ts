@@ -206,12 +206,13 @@ export function useNotes() {
         setIsEditing(false);
     };
 
-    const createNewNote = (categoryId: string, type: 'text' | 'lyric' = 'text') => {
+    const createNewNote = (categoryId: string, type: 'text' | 'lyric' = 'text', projectId?: string) => {
         const newNote: Note = {
             id: Date.now().toString(),
             title: "Nová poznámka",
             content: "",
             categoryId: categoryId,
+            projectId,
             createdAt: Date.now(),
             updatedAt: Date.now(),
             tags: [],

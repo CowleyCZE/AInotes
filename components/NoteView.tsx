@@ -89,7 +89,7 @@ export const NoteView: React.FC<NoteViewProps> = ({
     };
 
     const handleInsertCommand = (cmd: string) => {
-        setEditingContent(prev => prev + (prev.endsWith('\n') ? '' : '\n') + cmd + '\n');
+        setEditingContent(editingContent + (editingContent.endsWith('\n') ? '' : '\n') + cmd + '\n');
     };
 
     const restoreVersion = (index: number) => {
@@ -139,8 +139,8 @@ export const NoteView: React.FC<NoteViewProps> = ({
                     >
                         <XIcon className="h-5 w-5" />
                     </button>
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider whitespace-nowrap ${selectedNote.type === 'music' ? 'bg-purple-500/20 text-purple-400' : 'bg-gray-800 text-gray-500'}`}>
-                        {selectedNote.type === 'music' ? 'Music Project' : 'General Note'}
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider whitespace-nowrap ${selectedNote.type === 'lyric' ? 'bg-purple-500/20 text-purple-400' : 'bg-gray-800 text-gray-500'}`}>
+                        {selectedNote.type === 'lyric' ? 'Text skladby' : 'Poznámka'}
                     </span>
                     <span className="text-gray-600 text-xs hidden sm:inline">|</span>
                     <span className="text-gray-400 text-xs italic truncate hidden sm:inline">{categoryName}</span>
@@ -262,7 +262,7 @@ export const NoteView: React.FC<NoteViewProps> = ({
 
                 {/* Right Sidebar - Dynamic AI Tools */}
                 <aside className="w-80 border-l border-gray-800 bg-gray-900/30 backdrop-blur-sm p-6 overflow-y-auto hidden lg:flex flex-col gap-8">
-                    {selectedNote.type === 'music' ? (
+                    {selectedNote.type === 'lyric' ? (
                         <>
                             <section>
                                 <h4 className="text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
@@ -297,7 +297,7 @@ export const NoteView: React.FC<NoteViewProps> = ({
                                     {['[Intro]', '[Verse]', '[Pre-Chorus]', '[Chorus]', '[Hook]', '[Bridge]', '[Drop]', '[Outro]'].map(tag => (
                                         <button 
                                             key={tag}
-                                            onClick={() => setEditingContent(prev => prev + (prev.endsWith('\n') ? '' : '\n') + tag + '\n')}
+                                            onClick={() => setEditingContent(editingContent + (editingContent.endsWith('\n') ? '' : '\n') + tag + '\n')}
                                             className="px-2 py-2 rounded-lg bg-gray-800/50 hover:bg-gray-800 hover:border-purple-500/50 border border-gray-700 text-gray-400 text-[10px] transition-all font-mono"
                                         >
                                             {tag}

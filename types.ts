@@ -3,6 +3,7 @@ export interface Note {
   title: string;
   content: string; // Raw content (Markdown) - Used for Lyrics in music mode
   categoryId: string;
+  projectId?: string; // Projekt, do kterého poznámka patří
   createdAt: number;
   updatedAt: number;
   history?: string[]; // For undo functionality
@@ -19,6 +20,33 @@ export interface Category {
   id: string;
   name: string;
   parentId?: string; // ID nadřazené kategorie pro hierarchii
+}
+
+export type ProjectEntryType = 'text' | 'secret' | 'path' | 'url' | 'custom';
+
+export interface ProjectEntry {
+  id: string;
+  label: string;
+  type: ProjectEntryType;
+  value: string;
+  customTypeName?: string; // Název vlastního typu položky
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  description?: string;
+  entries: ProjectEntry[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface WorkspaceData {
+  version: 1;
+  projects: Project[];
+  activeProjectId: string;
 }
 
 export type AIAction = 'summarize' | 'fix_grammar' | 'translate_en';

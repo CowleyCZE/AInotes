@@ -133,6 +133,7 @@ describe('GeminiService', () => {
                 id: 'note-123', 
                 title: 'Hudební nástroje', 
                 content: 'Kytara, klavír',
+                categoryId: 'test',
                 tags: [],
                 type: 'text' as const,
                 createdAt: 0,
@@ -153,14 +154,16 @@ describe('GeminiService', () => {
         const mockResponse = {
             message: {
                 content: JSON.stringify({
-                    rhymeScheme: 'AABB',
-                    rhymedLines: 4,
-                    meterAnalysis: 'Převážně iambický tetrametr',
-                    suggestionCount: 0,
-                    statistics: {
+                    rhymes: [],
+                    meter: {
+                        pattern: 'Převážně iambický tetrametr',
+                        syllables: [8, 8, 8, 8],
+                        suggestions: []
+                    },
+                    stats: {
                         totalLines: 4,
-                        rhymePairs: 2,
-                        coverage: '100%'
+                        rhymedLines: 4,
+                        rhymeScheme: 'AABB'
                     }
                 })
             }
@@ -173,8 +176,8 @@ describe('GeminiService', () => {
 
         const result = await analyzeLyricsRhymeAndMeter('Běží čas, plynou údaje\nRáno vstane jasan v krajích');
         
-        expect(result.rhymeScheme).toBe('AABB');
-        expect(result.meterAnalysis).toContain('tetrametr');
+        expect(result.stats.rhymeScheme).toBe('AABB');
+        expect(result.meter.pattern).toContain('tetrametr');
     });
 
     it('should initialize chat session with notes', () => {
@@ -183,6 +186,7 @@ describe('GeminiService', () => {
                 id: 'note-1', 
                 title: 'First Note', 
                 content: 'Content',
+                categoryId: 'test',
                 tags: [],
                 type: 'text' as const,
                 createdAt: 0,

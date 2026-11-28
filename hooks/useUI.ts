@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 
 export function useUI() {
-    const [activeSection, setActiveSection] = useState<'notes' | 'music' | 'chat'>('notes');
+    const [activeSection, setActiveSection] = useState<'projects' | 'notes' | 'music' | 'chat'>('notes');
     const [isFocusMode, setIsFocusMode] = useState(false);
     const [toolbarPosition, setToolbarPosition] = useState({ top: 0, left: 0 });
     const [theme, setTheme] = useState<'light' | 'dark'>(

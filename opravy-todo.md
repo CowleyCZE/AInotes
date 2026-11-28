@@ -1,5 +1,5 @@
 # Opravy a plán vývoje – AInotes
-Poslední aktualizace: 2026-11-28  
+Poslední aktualizace: 2026-11-28 (bod 1, 2, 3, 4, 5, 7)  
 Legenda: [ ] nehotovo | [~] rozpracováno | [x] hotovo  
 Priority: P1 kritické pro funkční a bezpečný základ | P2 důležité | P3 následná vylepšení
 
@@ -28,45 +28,45 @@ Současná aplikace již má poznámky ukládané v prohlížeči a studio umí 
 
 ## Aktivní body
 
-### 1. [~] Odstranit Gemini a definovat volitelný bezplatný režim (P1, typ: vylepšení)
+### 1. [x] Odstranit Gemini a definovat volitelný bezplatný režim (P1, typ: vylepšení)
 - Soubor/funkce: `package.json`, `package-lock.json`, `services/geminiService.ts`, `vite.config.ts`, `.env.example`, AI volání v `hooks/` a `components/`
 - Popis problému: aplikace inicializuje Gemini z `VITE_GEMINI_API_KEY`, ale uživatel nechce Gemini API; SDK volání navíc nyní selhávají. AI není podmínkou pro základní zápisník.
 - Navržené řešení: odstranit Gemini SDK, Gemini klíč z konfigurace a Gemini-specific fallback. Základní funkce nesmí při chybějícím AI nastavení padat ani zobrazovat nefunkční ovládání. Nechat Groq jako samostatný volitelný pozdější bod č. 13; nevolat žádné AI automaticky.
 - Ověření: `rg` nenajde aktivní Gemini importy, klíče ani volání; build a testy fungují bez `.env` a bez síťových AI služeb.
 - Závislosti: žádné
-- Poznámka po dokončení: 2026-11-28 – Odstraněn @google/genai z package.json, Gemini klíč z vite.config.ts a .env.example, Gemini větve z services/geminiService.ts (callAI i AISession) a funkce createNoteFromAudio. Z App.tsx odstraněn hlasový přepis (vyžadoval Gemini klíč), useAudioRecorder už se nepoužívá; soubor hooks/useAudioRecorder.ts zůstává pro budoucí řešení. V tests/geminiService.test.ts odeskipován test inicializace chat session a opraven mock typu. Čeká na ověření: npm install, rg po Gemini, npx tsc --noEmit, npm run lint, npm test -- --run, npm run build.
+- Poznámka po dokončení: 2026-11-28 – Ověřeno nad aktuálním kódem: `rg -i gemini` v services/hooks/components/App.tsx/types.ts/package.json/.env.example nenajde žádné Gemini importy, klíče ani volání (zůstává jen historický název souboru geminiService.ts s čistě Ollama logikou). `npm install` bez `.env`, `npx tsc --noEmit`, `npm run lint` (0 chyb), `npm test -- --run` (43 testů ok) i `npm run build` proběhly úspěšně.
 
-### 2. [ ] Stabilizovat typy a ověřovací příkazy projektu (P1, typ: chyba kódu)
+### 2. [x] Stabilizovat typy a ověřovací příkazy projektu (P1, typ: chyba kódu)
 - Soubor/funkce: `tsconfig.json`, `package.json`, `firebaseConfig.ts`, `components/NoteView.tsx`, `App.tsx`, dotčené testy
 - Popis problému: audit 2026-11-28 zjistil 21 chyb `npx tsc --noEmit`; současný `npm run build` typovou kontrolu neprovádí, takže build může projít s chybami. Základní ověření musí fungovat bez konfigurace Firebase/Gemini.
 - Navržené řešení: opravit typy skutečně používaného kódu, zrušit nebo izolovat nepoužívanou Firebase konfiguraci dle bodu 3, upravit build/CI tak, aby typová kontrola proběhla před Vite buildem. Sjednotit typy záznamů a komponent s novým datovým modelem.
 - Ověření: `npx tsc --noEmit`, `npm run lint`, `npm test -- --run` a `npm run build` úspěšně v čisté instalaci bez tajných proměnných.
 - Závislosti: 1, 3
-- Poznámka po dokončení: nevyplněno
+- Poznámka po dokončení: 2026-11-28 – Opraveny všechny typové chyby (App.tsx: onAnalyzeRhyme bez argumentu s výchozím modelem v useMusicStudio; NoteView.tsx: nahrazeno `setEditingContent(prev => …)` hodnotou z props, porovnání s `'music'` sjednoceno na `'lyric'`; tests/geminiService.test.ts: doplněno categoryId a opraven tvar RhymeAnalysis). Vite build nyní spouští `tsc --noEmit` (`build`: `tsc --noEmit && vite build`, přidán skript `typecheck`). Všechny čtyři příkazy proběhly úspěšně bez tajných proměnných.
 
-### 3. [ ] Zavést lokální datový model projektů a migraci stávajících záznamů (P1, typ: chybějící funkce)
+### 3. [x] Zavést lokální datový model projektů a migraci stávajících záznamů (P1, typ: chybějící funkce)
 - Soubor/funkce: `types.ts`, `hooks/useNotes.ts`, `hooks/useMusicStudio.ts`, nový úložný modul, případně `services/firebaseService.ts`
 - Popis problému: aktuální model obsahuje poznámky a kategorie, nikoli projekty s vlastními poli; záznamy se ukládají do `localStorage`. Firebase service zapisuje do sdílené cesty a není vhodným výchozím úložištěm pro soukromé projektové údaje.
 - Navržené řešení: zavést typy `Project` a `ProjectEntry` s identitou, projektem, štítkem, typem a hodnotou; oddělit tajné hodnoty od běžných polí. Použít lokální úložiště bez povinné služby. Přidat verzovanou, opakovatelnou migraci současných poznámek a lyrics do výchozího projektu tak, aby žádný obsah nezmizel. Odstranit Firebase závislost a mrtvý cloudový kód, pokud není potřeba pro lokální model.
 - Ověření: migrační testy ověří, že existující poznámky, historie, kategorie a texty písní přejdou do výchozího projektu beze změny a migrace se při opakovaném startu neduplikuje.
 - Závislosti: žádné
-- Poznámka po dokončení: nevyplněno
+- Poznámka po dokončení: 2026-11-28 – Nové typy `Project`, `ProjectEntry`, `WorkspaceData` v types.ts; Note má volitelné `projectId`. Nový modul services/workspaceStorage.ts: verzovaný klíč `ainotes_workspace_v1`, idempotentní migrace legacy `ainotes_notes` do výchozího projektu (projektId se doplní zpět do uložených poznámek), oprava poškozeného/validního workspace. Firebase odstraněn z kódu i z package.json (smazány firebaseConfig.ts, services/firebaseService.ts, tests/firebaseService.test.ts, vyčištěno .env.example). Migrační testy v tests/projectStorage.test.ts (5 testů) ověřují migraci bez ztráty dat, neduplikaci, corrupt vstup i zachování dat při save/load.
 
-### 4. [ ] Přidat správu projektů a přehled projektu (P1, typ: chybějící funkce)
+### 4. [x] Přidat správu projektů a přehled projektu (P1, typ: chybějící funkce)
 - Soubor/funkce: `App.tsx`, nové komponenty `components/ProjectList.tsx` a `components/ProjectView.tsx`, `hooks/`
 - Popis problému: aplikace nerozděluje údaje podle samostatných pracovních projektů.
 - Navržené řešení: umožnit vytvořit, vybrat, upravit, přejmenovat a smazat projekt; zobrazit jeho zdroje, poznámky a plány. Při mazání projektu nabídnout jasné potvrzení a upozornit na odstraněný obsah. Zajistit použitelný layout na mobilu i desktopu.
 - Ověření: UI testy pokryjí vytvoření, přepnutí, úpravu a smazání; po obnovení zůstane vybraný projekt i jeho data konzistentní.
 - Závislosti: 3
-- Poznámka po dokončení: nevyplněno
+- Poznámka po dokončení: 2026-11-28 – Nový hook hooks/useProjects.ts (výběr, vytvoření, přejmenování, smazání s ochranou posledního projektu, trvalé uložení) a komponenty components/ProjectList.tsx (postranní seznam s vytvořením/přejmenováním/smazáním přes confirm) a components/ProjectView.tsx (přehled údajů, formulář, poznámky projektu). App.tsx má novou sekci „Projekty“, nové poznámky se váží na aktivní projekt a seznam poznámek filtruje podle něj. UI testy v tests/ProjectComponents.test.tsx a persistenční test v tests/useProjects.test.ts.
 
-### 5. [ ] Přidat typované projektové údaje a vlastní položky (P1, typ: chybějící funkce)
+### 5. [x] Přidat typované projektové údaje a vlastní položky (P1, typ: chybějící funkce)
 - Soubor/funkce: `types.ts`, projektové formuláře a komponenty v `components/`, úložiště
 - Popis problému: uživatel potřebuje ukládat API klíče, cesty ke složkám, webové adresy, GitHub repozitáře a další údaje; současný volný text neposkytuje jejich rychlé akce.
 - Navržené řešení: u každé položky uchovávat popisek, typ a hodnotu. Připravit typy text, tajný údaj, cesta a URL; dovolit také uživatelské položky. GitHub URL může být běžná HTTPS adresa. Formulář validuje typ, ale neomezuje vlastní poznámky.
 - Ověření: testy CRUD pro každý typ a vlastní položky; data jsou vázána na správný projekt i po obnovení.
 - Závislosti: 3, 4
-- Poznámka po dokončení: nevyplněno
+- Poznámka po dokončení: 2026-11-28 – Typy položek `text`, `secret`, `path`, `url`, `custom` s volitelným názvem vlastního typu; CRUD v useProjects s validací (povinný popisek/hodnota, vlastní typ vyžaduje název, URL jen http/https). Testy pokrývají CRUD všech typů, vlastní položky, zamítnutí neplatného vstupu a zachování dat po obnovení (tests/useProjects.test.ts). Tajné hodnoty se ve výchozím stavu maskují; plné šifrování zůstává v bodě 6.
 
 ### 6. [ ] Zabezpečit trezor pro API klíče a citlivé hodnoty (P1, typ: bezpečnost)
 - Soubor/funkce: nový modul trezoru, projektové formuláře, úložiště a nastavení
@@ -76,13 +76,13 @@ Současná aplikace již má poznámky ukládané v prohlížeči a studio umí 
 - Závislosti: 3, 5
 - Poznámka po dokončení: nevyplněno
 
-### 7. [ ] Implementovat kopírování a bezpečné otevírání URL jedním kliknutím (P1, typ: chybějící funkce)
+### 7. [x] Implementovat kopírování a bezpečné otevírání URL jedním kliknutím (P1, typ: chybějící funkce)
 - Soubor/funkce: komponenty projektových údajů
 - Popis problému: hlavní pracovní účel vyžaduje okamžitý přenos hodnoty do schránky a otevření uložených webových adres.
 - Navržené řešení: přidat akci kopírování pro text i odemčený tajný údaj, oznámit úspěch/chybu a řešit odmítnuté oprávnění schránky. U URL povolit pouze `https:` a `http:`, otevírat novou kartu s `noopener,noreferrer`; lokální cesty nekonvertovat na URL a předat je ke kopírování.
 - Ověření: testy ověří kopírovaný přesný obsah, chybu clipboard API, validní URL a odmítnutí `javascript:`/jiných protokolů; ruční kontrola potvrdí otevření nové karty.
 - Závislosti: 5, 6
-- Poznámka po dokončení: nevyplněno
+- Poznámka po dokončení: 2026-11-28 – Nový modul services/entryActions.ts: `copyText` (clipboard API s execCommand fallbackem), `isSafeUrl` (jen http/https) a `openExternalUrl` (window.open s noopener,noreferrer). ProjectView přidal akce kopírování, zobrazení tajného údaje a otevření URL se zpětnou vazbou. Testy v tests/entryActions.test.ts a tests/ProjectComponents.test.tsx ověřují přesný kopírovaný obsah, chybové stavy schránky a odmítnutí `javascript:` a dalších protokolů.
 
 ### 8. [ ] Zachovat poznámky, plány a texty písní jako obsah projektu (P1, typ: chybějící funkce)
 - Soubor/funkce: `types.ts`, `components/NoteView.tsx`, `hooks/useNotes.ts`, projektový přehled

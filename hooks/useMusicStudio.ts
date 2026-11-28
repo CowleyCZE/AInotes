@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Note, RhymeAnalysis } from '../types';
-import { analyzeLyricsRhymeAndMeter } from '../services/geminiService';
+import { analyzeLyricsRhymeAndMeter, CREATIVE_OLLAMA_MODEL } from '../services/geminiService';
 
 export function useMusicStudio() {
     const [isSongwriterMode, setIsSongwriterMode] = useState(false);
@@ -97,7 +97,7 @@ export function useMusicStudio() {
         });
     };
 
-    const handleAnalyzeRhyme = async (creativeModel: string) => {
+    const handleAnalyzeRhyme = async (creativeModel: string = CREATIVE_OLLAMA_MODEL) => {
         setIsAnalyzingRhyme(true);
         setShowRhymeAnalyzer(true);
         try {
