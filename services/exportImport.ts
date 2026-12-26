@@ -32,8 +32,10 @@ export interface ExportDocument {
     categories: Category[];
 }
 
+// `errors` je i v úspěšné větvi (prázdné pole): projekt jede bez strict
+// režimu TS, kde se union podle `ok` spolehlivě nenarrowuje.
 export type ImportResult =
-    | { ok: true; document: ExportDocument; warnings: string[] }
+    | { ok: true; document: ExportDocument; warnings: string[]; errors: string[] }
     | { ok: false; errors: string[] };
 
 function exportProject(project: Project, counter: { redacted: number }): Project {
@@ -50,8 +52,9 @@ function exportProject(project: Project, counter: { redacted: number }): Project
 }
 
 function exportNote(note: Note): Note {
-    const { history: _history, ...rest } = note;
-    return { ...rest };
+    const rest = { ...note };
+    delete rest.history; // undo zásobník se neexportuje
+    return rest;
 }
 
 export function buildExportDocument(
@@ -198,6 +201,7 @@ export function parseImport(raw: string): ImportResult {
             categories: doc.categories as Category[],
         },
         warnings,
+        errors: [],
     };
 }
 
